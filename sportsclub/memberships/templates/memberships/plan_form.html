@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import field, select %}
+{% block title %}Create plan{% endblock %}
+{% block content %}
+<h1>Create plan</h1>
+<form method="post" class="panel" data-validate>
+  {{ field('name', 'Plan name', values, errors, maxlength=100) }}
+  {% set options = [] %}
+  {% for period, days in periods.items() %}{% set _ = options.append((period, period ~ ' (' ~ days ~ ' days)')) %}{% endfor %}
+  {{ select('period', 'Period', options, values.period, errors, 'Choose a period') }}
+  {{ field('price', 'Price (TL)', values, errors, type='number', min=0, step='0.01') }}
+  <div class="actions">
+    <button class="button" type="submit">Create plan</button>
+    <a href="{{ url_for('memberships.index') }}">Back</a>
+  </div>
+</form>
+{% endblock %}

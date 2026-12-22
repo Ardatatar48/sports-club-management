@@ -1,0 +1,32 @@
+{% macro error(name, errors) %}
+<p class="field-error" id="{{ name }}-error" {% if not errors.get(name) %}hidden{% endif %}>{{ errors.get(name, '') }}</p>
+{% endmacro %}
+
+{% macro field(name, label, values, errors, type='text', required=true) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}{% if not required %} <span class="optional">(optional)</span>{% endif %}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}"
+         value="{{ values[name] if values[name] is defined and values[name] is not none }}"
+         aria-describedby="{{ name }}-error"
+         {% if errors.get(name) %}aria-invalid="true"{% endif %}
+         {% if required %}required{% endif %} {{ kwargs|xmlattr }}>
+  {{ error(name, errors) }}
+</div>
+{% endmacro %}
+
+{# options: list of (value, text) #}
+{% macro select(name, label, options, selected, errors, placeholder) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <select id="{{ name }}" name="{{ name }}" aria-describedby="{{ name }}-error" required
+          {% if errors.get(name) %}aria-invalid="true"{% endif %}>
+    <option value="">{{ placeholder }}</option>
+    {% for value, text in options %}
+    <option value="{{ value }}" {% if value == selected %}selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  {{ error(name, errors) }}
+</div>
+{% endmacro %}
+
+{% macro status(name) %}<span class="status status-{{ name|lower|replace(' ', '-') }}">{{ name }}</span>{% endmacro %}

@@ -1,0 +1,849 @@
+{
+  "info": {
+    "name": "Sports Club Management System",
+    "description": "Run the whole collection in order against a test database. Fill in adminUsername and adminPassword first. Each run leaves one trainer, one plan and one cancelled session behind, because the system has no delete for them.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "adminUsername",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Log out first",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login page is shown\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Username\"));",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// New names and dates for every run, so the collection can be repeated.",
+                  "const iso = (days) => { const d = new Date(); d.setDate(d.getDate() + days);",
+                  "    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };",
+                  "pm.collectionVariables.set('run', String(Date.now()));",
+                  "pm.collectionVariables.set('today', iso(0));",
+                  "pm.collectionVariables.set('tomorrow', iso(1));",
+                  "pm.collectionVariables.set('longAgo', iso(-31));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/logout",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": []
+            }
+          }
+        },
+        {
+          "name": "Dashboard without login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Redirected to the login page\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Username\"));",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Password\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/"
+          }
+        },
+        {
+          "name": "Login with wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Error message is shown\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Wrong username or password.\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{adminUsername}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "not-the-password",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login with correct password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Dashboard opens\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"<h1>Dashboard</h1>\"));",
+                  "});",
+                  "const members = Number(pm.response.text().match(/id=\"total-members\"><dt>.*?<\\/dt><dd>(\\d+)/)[1]);",
+                  "pm.collectionVariables.set('membersBefore', members);",
+                  "const active = Number(pm.response.text().match(/id=\"total-active\"><dt>.*?<\\/dt><dd>(\\d+)/)[1]);",
+                  "pm.collectionVariables.set('activeBefore', active);",
+                  "const trainers = Number(pm.response.text().match(/id=\"total-trainers\"><dt>.*?<\\/dt><dd>(\\d+)/)[1]);",
+                  "pm.collectionVariables.set('trainersBefore', trainers);",
+                  "const upcoming = Number(pm.response.text().match(/id=\"total-upcoming\"><dt>.*?<\\/dt><dd>(\\d+)/)[1]);",
+                  "pm.collectionVariables.set('upcomingBefore', upcoming);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{adminUsername}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{adminPassword}}",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Member Management",
+      "item": [
+        {
+          "name": "Register member with empty name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Error is shown\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Full name is required.\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/members/add",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "full_name",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "member{{run}}@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "phone",
+                  "value": "0533 111 22 33",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Member is saved\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"is registered.\"));",
+                  "});",
+                  "const found = pm.response.text().match(new RegExp(pm.variables.replaceIn(\"/members/(\\\\d+)/edit\")));",
+                  "pm.test('memberId is found on the page', () => pm.expect(found).to.not.be.null);",
+                  "if (found) pm.collectionVariables.set('memberId', found[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/members/add",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "full_name",
+                  "value": "Postman Member {{run}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "member{{run}}@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "phone",
+                  "value": "0533 111 22 33",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Member list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Member is in the list\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Postman Member {{run}}\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/members/"
+          }
+        },
+        {
+          "name": "Update member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"New name is shown\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Postman Updated {{run}}\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/members/{{memberId}}/edit",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "full_name",
+                  "value": "Postman Updated {{run}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "member{{run}}@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "phone",
+                  "value": "0533 111 22 33",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trainer Management",
+      "item": [
+        {
+          "name": "Add trainer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Trainer is listed\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Postman Trainer {{run}}\"));",
+                  "});",
+                  "const found = pm.response.text().match(new RegExp(pm.variables.replaceIn(\"/trainers/(\\\\d+)/edit\\\\\\\">Update<span[^>]*> Postman Trainer {{run}}<\")));",
+                  "pm.test('trainerId is found on the page', () => pm.expect(found).to.not.be.null);",
+                  "if (found) pm.collectionVariables.set('trainerId', found[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/trainers/add",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "full_name",
+                  "value": "Postman Trainer {{run}}",
+                  "type": "text"
+                },
+                {
+                  "key": "specialty",
+                  "value": "Tennis",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "trainer{{run}}@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "phone",
+                  "value": "0533 444 55 66",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update trainer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"New specialty is listed\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Volleyball {{run}}\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/trainers/{{trainerId}}/edit",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "full_name",
+                  "value": "Postman Trainer {{run}}",
+                  "type": "text"
+                },
+                {
+                  "key": "specialty",
+                  "value": "Volleyball {{run}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "trainer{{run}}@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "phone",
+                  "value": "0533 444 55 66",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Training Schedule",
+      "item": [
+        {
+          "name": "Create session with wrong times",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Error is shown\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"End time must be after the start time.\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/schedule/create",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "title",
+                  "value": "Wrong",
+                  "type": "text"
+                },
+                {
+                  "key": "session_date",
+                  "value": "{{tomorrow}}",
+                  "type": "text"
+                },
+                {
+                  "key": "start_time",
+                  "value": "19:00",
+                  "type": "text"
+                },
+                {
+                  "key": "end_time",
+                  "value": "18:00",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Session is saved\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Postman Session {{run}}\"));",
+                  "});",
+                  "const found = pm.response.text().match(new RegExp(pm.variables.replaceIn(\"/schedule/(\\\\d+)/assign\")));",
+                  "pm.test('sessionId is found on the page', () => pm.expect(found).to.not.be.null);",
+                  "if (found) pm.collectionVariables.set('sessionId', found[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/schedule/create",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "title",
+                  "value": "Postman Session {{run}}",
+                  "type": "text"
+                },
+                {
+                  "key": "session_date",
+                  "value": "{{tomorrow}}",
+                  "type": "text"
+                },
+                {
+                  "key": "start_time",
+                  "value": "18:00",
+                  "type": "text"
+                },
+                {
+                  "key": "end_time",
+                  "value": "19:00",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Assign trainer to session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Trainer is in the schedule\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Postman Trainer {{run}} is assigned to Postman Session {{run}}.\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/schedule/{{sessionId}}/assign",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "trainer_id",
+                  "value": "{{trainerId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Membership Management",
+      "item": [
+        {
+          "name": "Create plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Plan is listed\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Postman Plan {{run}}\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/memberships/plans/create",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "name",
+                  "value": "Postman Plan {{run}}",
+                  "type": "text"
+                },
+                {
+                  "key": "period",
+                  "value": "Monthly",
+                  "type": "text"
+                },
+                {
+                  "key": "price",
+                  "value": "100",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Open give membership",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const found = pm.response.text().match(new RegExp(pm.variables.replaceIn(\"value=\\\\\\\"(\\\\d+)\\\\\\\"[^>]*>Postman Plan {{run}} \")));",
+                  "pm.test('planId is found on the page', () => pm.expect(found).to.not.be.null);",
+                  "if (found) pm.collectionVariables.set('planId', found[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/memberships/give"
+          }
+        },
+        {
+          "name": "Give expired membership",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is Expired\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"status-expired\\\">Expired<\"));",
+                  "});",
+                  "const found = pm.response.text().match(new RegExp(pm.variables.replaceIn(\"/memberships/(\\\\d+)/renew\")));",
+                  "pm.test('membershipId is found on the page', () => pm.expect(found).to.not.be.null);",
+                  "if (found) pm.collectionVariables.set('membershipId', found[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/memberships/give",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "member_id",
+                  "value": "{{memberId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "plan_id",
+                  "value": "{{planId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "start_date",
+                  "value": "{{longAgo}}",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Renew membership",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is Active\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"is renewed.\"));",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"status-active\\\">Active<\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/memberships/{{membershipId}}/renew",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "plan_id",
+                  "value": "{{planId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard and clean up",
+      "item": [
+        {
+          "name": "Dashboard numbers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"New records are listed\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Postman Updated {{run}}\"));",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Postman Trainer {{run}}\"));",
+                  "});",
+                  "const members = Number(pm.response.text().match(/id=\"total-members\"><dt>.*?<\\/dt><dd>(\\d+)/)[1]);",
+                  "pm.test('members went up by one', () => pm.expect(members).to.eql(Number(pm.collectionVariables.get('membersBefore')) + 1));",
+                  "const active = Number(pm.response.text().match(/id=\"total-active\"><dt>.*?<\\/dt><dd>(\\d+)/)[1]);",
+                  "pm.test('active went up by one', () => pm.expect(active).to.eql(Number(pm.collectionVariables.get('activeBefore')) + 1));",
+                  "const trainers = Number(pm.response.text().match(/id=\"total-trainers\"><dt>.*?<\\/dt><dd>(\\d+)/)[1]);",
+                  "pm.test('trainers went up by one', () => pm.expect(trainers).to.eql(Number(pm.collectionVariables.get('trainersBefore')) + 1));",
+                  "const upcoming = Number(pm.response.text().match(/id=\"total-upcoming\"><dt>.*?<\\/dt><dd>(\\d+)/)[1]);",
+                  "pm.test('upcoming went up by one', () => pm.expect(upcoming).to.eql(Number(pm.collectionVariables.get('upcomingBefore')) + 1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/"
+          }
+        },
+        {
+          "name": "Cancel session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is Cancelled\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"Postman Session {{run}} is cancelled.\"));",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"status-cancelled\\\">Cancelled<\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/schedule/{{sessionId}}/cancel",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": []
+            }
+          }
+        },
+        {
+          "name": "Delete member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Message is shown\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"is deleted.\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/members/{{memberId}}/delete",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": []
+            }
+          }
+        },
+        {
+          "name": "Member list after delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Member is gone\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.not.include(pm.variables.replaceIn(\"Postman Updated {{run}}\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/members/"
+          }
+        },
+        {
+          "name": "Log out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login page is shown\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(pm.variables.replaceIn(\"You are logged out.\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/logout",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": []
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

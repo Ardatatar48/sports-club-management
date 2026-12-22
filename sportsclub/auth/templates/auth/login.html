@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "macros.html" import field %}
+{% block title %}Log in{% endblock %}
+{% block main_class %}login{% endblock %}
+{% block content %}
+<h1>Sports Club Management</h1>
+<form method="post" class="panel" data-validate>
+  {{ field('username', 'Username', {'username': username}, {}, autocomplete='username') }}
+  {{ field('password', 'Password', {}, {}, type='password', autocomplete='current-password') }}
+  <button class="button" type="submit">Log in</button>
+</form>
+{% endblock %}

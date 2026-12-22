@@ -1,0 +1,139 @@
+"""SQLite connection and the command line helpers that prepare the database."""
+import sqlite3
+from datetime import date, timedelta
+
+import click
+from flask import current_app, g
+from werkzeug.security import generate_password_hash
+
+MIN_PASSWORD_LENGTH = 8
+
+
+def get_db():
+    """Return this request's connection, opening it on first use."""
+    if "db" not in g:
+        g.db = sqlite3.connect(current_app.config["DATABASE"])
+        g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys = ON")
+    return g.db
+
+
+def close_db(error=None):
+    connection = g.pop("db", None)
+    if connection is not None:
+        connection.close()
+
+
+def init_db():
+    """Create missing tables. Existing data is kept."""
+    with current_app.open_resource("schema.sql") as schema:
+        get_db().executescript(schema.read().decode("utf-8"))
+
+
+def set_admin(username, password):
+    """Create the admin account, or replace it if there already is one."""
+    db = get_db()
+    db.execute(
+        "INSERT OR REPLACE INTO users (id, username, password_hash) VALUES (1, ?, ?)",
+        (username, generate_password_hash(password)),
+    )
+    db.commit()
+
+
+def seed_demo():
+    """Fill an empty database with made-up records for a demo."""
+    db = get_db()
+    today = date.today()
+
+    def day(offset):
+        return (today + timedelta(days=offset)).isoformat()
+
+    db.executemany(
+        "INSERT INTO membership_plans (id, name, period, duration_days, price) VALUES (?, ?, ?, ?, ?)",
+        [
+            (1, "Monthly", "Monthly", 30, 1200),
+            (2, "3-Month", "3-Month", 90, 3200),
+            (3, "Yearly", "Yearly", 365, 11000),
+        ],
+    )
+    db.executemany(
+        "INSERT INTO members (id, full_name, email, phone, birth_date, joined_on) VALUES (?, ?, ?, ?, ?, ?)",
+        [
+            (1, "Deniz Aksoy", "deniz.aksoy@example.com", "0533 000 00 01", "1998-04-12", day(-200)),
+            (2, "Elif Karaca", "elif.karaca@example.com", "0533 000 00 02", "2001-09-30", day(-95)),
+            (3, "Mert Yalın", "mert.yalin@example.com", "0533 000 00 03", None, day(-60)),
+            (4, "Selin Oral", "selin.oral@example.com", "0533 000 00 04", "1995-01-22", day(-25)),
+            (5, "Kerem Uslu", "kerem.uslu@example.com", "0533 000 00 05", "2003-07-08", day(-2)),
+        ],
+    )
+    db.executemany(
+        "INSERT INTO memberships (member_id, plan_id, start_date, end_date) VALUES (?, ?, ?, ?)",
+        [
+            (1, 3, day(-200), day(165)),
+            (2, 2, day(-95), day(-5)),
+            (3, 2, day(-60), day(30)),
+            (4, 1, day(-25), day(5)),
+        ],
+    )
+    db.executemany(
+        "INSERT INTO trainers (id, full_name, specialty, email, phone) VALUES (?, ?, ?, ?, ?)",
+        [
+            (1, "Burak Sezer", "Basketball", "burak.sezer@example.com", "0542 000 00 01"),
+            (2, "Naz Erden", "Swimming", "naz.erden@example.com", "0542 000 00 02"),
+            (3, "Can Tunalı", "Fitness", "can.tunali@example.com", "0542 000 00 03"),
+        ],
+    )
+    db.executemany(
+        """INSERT INTO training_sessions
+               (title, session_date, start_time, end_time, trainer_id, status)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        [
+            ("Basketball basics", day(-3), "18:00", "19:30", 1, "Scheduled"),
+            ("Morning swim", day(1), "08:00", "09:00", 2, "Scheduled"),
+            ("Basketball team practice", day(1), "18:00", "20:00", 1, "Scheduled"),
+            ("Strength training", day(2), "17:00", "18:00", None, "Scheduled"),
+            ("Swimming technique", day(4), "10:00", "11:30", 2, "Cancelled"),
+        ],
+    )
+    db.commit()
+
+
+@click.command("init-db")
+def init_db_command():
+    """Create the database tables."""
+    init_db()
+    click.echo("Database is ready.")
+
+
+@click.command("create-admin")
+@click.option("--username", prompt=True)
+@click.password_option()
+def create_admin_command(username, password):
+    """Set the admin username and password."""
+    username = username.strip()
+    if not username:
+        raise click.ClickException("Username cannot be empty.")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise click.ClickException(f"Password must have at least {MIN_PASSWORD_LENGTH} characters.")
+    init_db()
+    set_admin(username, password)
+    click.echo(f"Admin account '{username}' saved.")
+
+
+@click.command("seed-demo")
+def seed_demo_command():
+    """Add demo records to an empty database."""
+    init_db()
+    db = get_db()
+    for table in ("members", "trainers", "membership_plans", "training_sessions"):
+        if db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
+            raise click.ClickException("The database already has records, so nothing was added.")
+    seed_demo()
+    click.echo("Demo records added.")
+
+
+def init_app(app):
+    app.teardown_appcontext(close_db)
+    app.cli.add_command(init_db_command)
+    app.cli.add_command(create_admin_command)
+    app.cli.add_command(seed_demo_command)

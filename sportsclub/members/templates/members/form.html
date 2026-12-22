@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import field %}
+{% set heading = 'Update member' if member else 'Register member' %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<form method="post" class="panel" data-validate>
+  {{ field('full_name', 'Full name', values, errors, maxlength=100) }}
+  {{ field('email', 'Email', values, errors, type='email', maxlength=100) }}
+  {{ field('phone', 'Phone', values, errors, type='tel', maxlength=100) }}
+  {{ field('birth_date', 'Birth date', values, errors, type='date', required=false) }}
+  <div class="actions">
+    <button class="button" type="submit">{{ 'Save changes' if member else 'Register member' }}</button>
+    <a href="{{ url_for('members.view', member_id=member.id) if member else url_for('members.index') }}">Back</a>
+  </div>
+</form>
+{% endblock %}

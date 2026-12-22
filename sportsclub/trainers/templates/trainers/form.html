@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import field %}
+{% set heading = 'Update trainer' if trainer else 'Add trainer' %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<form method="post" class="panel" data-validate>
+  {{ field('full_name', 'Full name', values, errors, maxlength=100) }}
+  {{ field('specialty', 'Specialty', values, errors, maxlength=100) }}
+  {{ field('email', 'Email', values, errors, type='email', maxlength=100) }}
+  {{ field('phone', 'Phone', values, errors, type='tel', maxlength=100) }}
+  <div class="actions">
+    <button class="button" type="submit">{{ 'Save changes' if trainer else 'Add trainer' }}</button>
+    <a href="{{ url_for('trainers.index') }}">Back</a>
+  </div>
+</form>
+{% endblock %}

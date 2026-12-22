@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "macros.html" import status %}
+{% block title %}Members{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Members</h1>
+  <a class="button" href="{{ url_for('members.add') }}">Register member</a>
+</div>
+{% if members %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Plan</th><th>Ends</th><th>Status</th></tr></thead>
+  <tbody>
+    {% for member in members %}
+    <tr>
+      <td><a href="{{ url_for('members.view', member_id=member.id) }}">{{ member.full_name }}</a></td>
+      <td>{{ member.email }}</td>
+      <td class="nowrap">{{ member.phone }}</td>
+      <td>{{ member.plan_name or '' }}</td>
+      <td class="nowrap">{% if member.end_date %}{{ member.end_date|date }}{% endif %}</td>
+      <td>{{ status(member.end_date|membership_status) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No members yet. Register the first one to give them a membership.</p>
+{% endif %}
+{% endblock %}

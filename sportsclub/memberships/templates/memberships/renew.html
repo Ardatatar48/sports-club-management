@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "macros.html" import select, status %}
+{% block title %}Renew membership{% endblock %}
+{% block content %}
+<h1>Renew membership</h1>
+<p class="lead">
+  {{ membership.full_name }}, {{ membership.plan_name }} plan, ends {{ membership.end_date|date }}
+  {{ status(membership.end_date|membership_status) }}
+</p>
+<form method="post" class="panel" data-validate>
+  {% set plan_options = [] %}
+  {% for plan, new_end in options %}{% set _ = plan_options.append((plan.id, plan.name ~ ' (+' ~ plan.duration_days ~ ' days, new end date ' ~ new_end|date ~ ')')) %}{% endfor %}
+  {{ select('plan_id', 'Plan', plan_options, membership.plan_id, errors, 'Choose a plan') }}
+  <p class="hint">An active membership continues from its end date. An expired one continues from today.</p>
+  <div class="actions">
+    <button class="button" type="submit">Renew membership</button>
+    <a href="{{ url_for('members.view', member_id=membership.member_id) }}">Back</a>
+  </div>
+</form>
+{% endblock %}

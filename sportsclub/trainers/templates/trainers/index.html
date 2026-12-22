@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Trainers{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Trainers</h1>
+  <a class="button" href="{{ url_for('trainers.add') }}">Add trainer</a>
+</div>
+{% if trainers %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Name</th><th>Specialty</th><th>Email</th><th>Phone</th><th class="number">Upcoming sessions</th><th></th></tr></thead>
+  <tbody>
+    {% for trainer in trainers %}
+    <tr>
+      <td>{{ trainer.full_name }}</td>
+      <td>{{ trainer.specialty }}</td>
+      <td>{{ trainer.email }}</td>
+      <td class="nowrap">{{ trainer.phone }}</td>
+      <td class="number">{{ trainer.upcoming_sessions }}</td>
+      <td class="row-actions"><a href="{{ url_for('trainers.edit', trainer_id=trainer.id) }}">Update<span class="visually-hidden"> {{ trainer.full_name }}</span></a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No trainers yet. Add one, then assign them to a session from the schedule.</p>
+{% endif %}
+{% endblock %}

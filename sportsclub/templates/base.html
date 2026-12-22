@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Sports Club</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='forms.js') }}" defer></script>
+</head>
+<body>
+  {% if g.user %}
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('dashboard.index') }}">Sports Club</a>
+      <nav aria-label="Main">
+        {% for blueprint, label in [
+          ('dashboard', 'Dashboard'), ('members', 'Members'), ('trainers', 'Trainers'),
+          ('schedule', 'Schedule'), ('memberships', 'Memberships')] %}
+        <a href="{{ url_for(blueprint ~ '.index') }}"
+           {% if request.blueprint == blueprint %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <button class="link-button" type="submit">Log out</button>
+      </form>
+    </div>
+  </header>
+  {% endif %}
+
+  <main class="{% block main_class %}{% endblock %}">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="notice notice-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

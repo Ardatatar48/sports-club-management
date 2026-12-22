@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "macros.html" import status %}
+{% block title %}Memberships{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Memberships</h1>
+  <a class="button" href="{{ url_for('memberships.give') }}">Give membership</a>
+</div>
+{% if memberships %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Member</th><th>Plan</th><th>Started</th><th>Ends</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    {% for membership in memberships %}
+    <tr>
+      <td><a href="{{ url_for('members.view', member_id=membership.member_id) }}">{{ membership.full_name }}</a></td>
+      <td>{{ membership.plan_name }}</td>
+      <td class="nowrap">{{ membership.start_date|date }}</td>
+      <td class="nowrap">{{ membership.end_date|date }}</td>
+      <td>{{ status(membership.end_date|membership_status) }}</td>
+      <td class="row-actions"><a href="{{ url_for('memberships.renew', membership_id=membership.id) }}">Renew<span class="visually-hidden"> {{ membership.full_name }}</span></a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No memberships yet. You need a member and a plan to give one.</p>
+{% endif %}
+
+<section>
+  <div class="page-head">
+    <h2>Plans</h2>
+    <a class="button button-quiet" href="{{ url_for('memberships.create_plan') }}">Create plan</a>
+  </div>
+  {% if plans %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Name</th><th>Period</th><th class="number">Days</th><th class="number">Price</th></tr></thead>
+    <tbody>
+      {% for plan in plans %}
+      <tr><td>{{ plan.name }}</td><td>{{ plan.period }}</td><td class="number">{{ plan.duration_days }}</td><td class="number nowrap">{{ plan.price|price }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">No plans yet. Create a Monthly, 3-Month or Yearly plan first.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "macros.html" import status %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<dl class="totals">
+  {% for key, label in [('members', 'Members'), ('active', 'Active memberships'), ('expired', 'Expired memberships'),
+                        ('trainers', 'Trainers'), ('upcoming', 'Upcoming sessions')] %}
+  <div id="total-{{ key }}"><dt>{{ label }}</dt><dd>{{ totals[key] }}</dd></div>
+  {% endfor %}
+</dl>
+
+<div class="columns">
+  <section>
+    <div class="section-head"><h2>Newest members</h2><a href="{{ url_for('members.index') }}">All members</a></div>
+    {% if members %}
+    <table>
+      <thead><tr><th>Name</th><th>Registered</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for member in members %}
+        <tr>
+          <td><a href="{{ url_for('members.view', member_id=member.id) }}">{{ member.full_name }}</a></td>
+          <td class="nowrap">{{ member.joined_on|date }}</td>
+          <td>{{ status(member.end_date|membership_status) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="empty">No members yet. <a href="{{ url_for('members.add') }}">Register member</a></p>{% endif %}
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Newest trainers</h2><a href="{{ url_for('trainers.index') }}">All trainers</a></div>
+    {% if trainers %}
+    <table>
+      <thead><tr><th>Name</th><th>Specialty</th></tr></thead>
+      <tbody>
+        {% for trainer in trainers %}
+        <tr><td>{{ trainer.full_name }}</td><td>{{ trainer.specialty }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="empty">No trainers yet. <a href="{{ url_for('trainers.add') }}">Add trainer</a></p>{% endif %}
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Next sessions</h2><a href="{{ url_for('schedule.index') }}">Full schedule</a></div>
+    {% if next_sessions %}
+    <table>
+      <thead><tr><th>When</th><th>Session</th><th>Trainer</th></tr></thead>
+      <tbody>
+        {% for training in next_sessions %}
+        <tr>
+          <td class="nowrap">{{ training.session_date|date }}, {{ training.start_time }}</td>
+          <td>{{ training.title }}</td>
+          <td>{{ training.trainer_name or 'Not assigned' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="empty">No upcoming sessions. <a href="{{ url_for('schedule.create') }}">Create session</a></p>{% endif %}
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Memberships ending in {{ ending_soon_days }} days</h2></div>
+    {% if ending_soon %}
+    <table>
+      <thead><tr><th>Member</th><th>Ends</th><th></th></tr></thead>
+      <tbody>
+        {% for membership in ending_soon %}
+        <tr>
+          <td>{{ membership.full_name }}</td>
+          <td class="nowrap">{{ membership.end_date|date }}</td>
+          <td class="row-actions"><a href="{{ url_for('memberships.renew', membership_id=membership.id) }}">Renew<span class="visually-hidden"> {{ membership.full_name }}</span></a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="empty">No membership ends in the next {{ ending_soon_days }} days.</p>{% endif %}
+  </section>
+</div>
+
+<h2 class="reports-title">Reports</h2>
+<div class="columns">
+  <section>
+    <h3>Memberships by plan</h3>
+    {% if plan_report %}
+    <table id="plan-report">
+      <thead><tr><th>Plan</th><th class="number">Active</th><th class="number">Expired</th></tr></thead>
+      <tbody>
+        {% for row in plan_report %}
+        <tr><td>{{ row.name }}</td><td class="number">{{ row.active }}</td><td class="number">{{ row.expired }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="empty">No plans yet. <a href="{{ url_for('memberships.create_plan') }}">Create plan</a></p>{% endif %}
+  </section>
+  <section>
+    <h3>Sessions by trainer, past and upcoming</h3>
+    {% if session_report %}
+    <table id="session-report">
+      <thead><tr><th>Trainer</th><th class="number">Scheduled</th><th class="number">Cancelled</th></tr></thead>
+      <tbody>
+        {% for row in session_report %}
+        <tr><td>{{ row.name }}</td><td class="number">{{ row.scheduled }}</td><td class="number">{{ row.cancelled }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="empty">No sessions to report yet.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

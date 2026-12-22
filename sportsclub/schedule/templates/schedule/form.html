@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "macros.html" import field %}
+{% block title %}Create session{% endblock %}
+{% block content %}
+<h1>Create session</h1>
+<form method="post" class="panel" data-validate>
+  {{ field('title', 'Title', values, errors, maxlength=100) }}
+  {{ field('session_date', 'Date', values, errors, type='date') }}
+  <div class="field-row">
+    {{ field('start_time', 'Start time', values, errors, type='time') }}
+    {{ field('end_time', 'End time', values, errors, type='time', **{'data-after': 'start_time'}) }}
+  </div>
+  <div class="actions">
+    <button class="button" type="submit">Create session</button>
+    <a href="{{ url_for('schedule.index') }}">Back</a>
+  </div>
+</form>
+{% endblock %}

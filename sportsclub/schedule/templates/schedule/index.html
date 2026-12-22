@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "macros.html" import status %}
+{% block title %}Schedule{% endblock %}
+
+{% macro session_table(sessions, editable) %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Date</th><th>Time</th><th>Session</th><th>Trainer</th><th>Status</th>{% if editable %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+    {% for training in sessions %}
+    <tr {% if training.status == 'Cancelled' %}class="muted"{% endif %}>
+      <td class="nowrap">{{ training.session_date|date }}</td>
+      <td class="nowrap">{{ training.start_time }} to {{ training.end_time }}</td>
+      <td>{{ training.title }}</td>
+      <td>{{ training.trainer_name or 'Not assigned' }}</td>
+      <td>{{ status(training.status) }}</td>
+      {% if editable %}
+      <td class="row-actions">
+        {% if training.status == 'Scheduled' %}
+        <a href="{{ url_for('schedule.assign', session_id=training.id) }}">{{ 'Change trainer' if training.trainer_id else 'Assign trainer' }}<span class="visually-hidden"> for {{ training.title }}</span></a>
+        <form method="post" action="{{ url_for('schedule.cancel', session_id=training.id) }}"
+              data-confirm="Cancel {{ training.title }} on {{ training.session_date|date }}?">
+          <button class="link-button danger" type="submit">Cancel session<span class="visually-hidden"> {{ training.title }}</span></button>
+        </form>
+        {% endif %}
+      </td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Training schedule</h1>
+  <a class="button" href="{{ url_for('schedule.create') }}">Create session</a>
+</div>
+<section>
+  <h2>Upcoming</h2>
+  {% if upcoming %}{{ session_table(upcoming, true) }}
+  {% else %}<p class="empty">No upcoming sessions. Create one to put it on the schedule.</p>{% endif %}
+</section>
+{% if past %}
+<section>
+  <h2>Past</h2>
+  {{ session_table(past, false) }}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "macros.html" import status %}
+{% block title %}{{ member.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ member.full_name }}</h1>
+  <div class="actions">
+    <a class="button button-quiet" href="{{ url_for('members.edit', member_id=member.id) }}">Update</a>
+    <form method="post" action="{{ url_for('members.delete', member_id=member.id) }}"
+          data-confirm="Delete {{ member.full_name }} and their membership? This cannot be undone.">
+      <button class="button button-danger" type="submit">Delete</button>
+    </form>
+  </div>
+</div>
+<div class="columns">
+  <section>
+    <h2>Contact</h2>
+    <dl class="details">
+      <dt>Email</dt><dd>{{ member.email }}</dd>
+      <dt>Phone</dt><dd>{{ member.phone }}</dd>
+      <dt>Birth date</dt><dd>{{ member.birth_date|date }}</dd>
+      <dt>Registered</dt><dd>{{ member.joined_on|date }}</dd>
+    </dl>
+  </section>
+  <section>
+    <h2>Membership</h2>
+    {% if member.membership_id %}
+    <dl class="details">
+      <dt>Status</dt><dd>{{ status(member.end_date|membership_status) }}</dd>
+      <dt>Plan</dt><dd>{{ member.plan_name }}</dd>
+      <dt>Started</dt><dd>{{ member.start_date|date }}</dd>
+      <dt>Ends</dt><dd>{{ member.end_date|date }}</dd>
+    </dl>
+    <a class="button" href="{{ url_for('memberships.renew', membership_id=member.membership_id) }}">Renew membership</a>
+    {% else %}
+    <p class="empty">{{ member.full_name }} has no membership yet.</p>
+    <a class="button" href="{{ url_for('memberships.give', member_id=member.id) }}">Give membership</a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

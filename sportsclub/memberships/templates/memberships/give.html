@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "macros.html" import field, select %}
+{% block title %}Give membership{% endblock %}
+{% block content %}
+<h1>Give membership</h1>
+{% if not plans %}
+<p class="empty">There are no plans yet, so there is nothing to give.</p>
+<a class="button" href="{{ url_for('memberships.create_plan') }}">Create plan</a>
+{% elif not members and not errors %}
+<p class="empty">Every registered member already has a membership. You can renew it from the memberships list.</p>
+<div class="actions">
+  <a class="button" href="{{ url_for('members.add') }}">Register member</a>
+  <a href="{{ url_for('memberships.index') }}">Back to memberships</a>
+</div>
+{% else %}
+<form method="post" class="panel" data-validate>
+  {% set member_options = [] %}
+  {% for member in members %}{% set _ = member_options.append((member.id, member.full_name ~ ' (' ~ member.email ~ ')')) %}{% endfor %}
+  {{ select('member_id', 'Member', member_options, values.member_id, errors, 'Choose a member') }}
+  {% set plan_options = [] %}
+  {% for plan in plans %}{% set _ = plan_options.append((plan.id, plan.name ~ ' (' ~ plan.duration_days ~ ' days, ' ~ plan.price|price ~ ')')) %}{% endfor %}
+  {{ select('plan_id', 'Plan', plan_options, values.plan_id, errors, 'Choose a plan') }}
+  {{ field('start_date', 'Start date', values, errors, type='date', max=today) }}
+  <div class="actions">
+    <button class="button" type="submit">Give membership</button>
+    <a href="{{ url_for('memberships.index') }}">Back</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

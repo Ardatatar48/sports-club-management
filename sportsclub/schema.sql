@@ -1,0 +1,56 @@
+-- The six tables of the system. Dates are ISO text (YYYY-MM-DD), times HH:MM.
+
+-- One admin account only, so the id is always 1.
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY CHECK (id = 1),
+    username      TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS members (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    full_name   TEXT NOT NULL,
+    email       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    phone       TEXT NOT NULL,
+    birth_date  TEXT,
+    joined_on   TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS trainers (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    full_name   TEXT NOT NULL,
+    specialty   TEXT NOT NULL,
+    email       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    phone       TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS training_sessions (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    title         TEXT NOT NULL,
+    session_date  TEXT NOT NULL,
+    start_time    TEXT NOT NULL,
+    end_time      TEXT NOT NULL,
+    trainer_id    INTEGER REFERENCES trainers (id),
+    status        TEXT NOT NULL DEFAULT 'Scheduled'
+                  CHECK (status IN ('Scheduled', 'Cancelled')),
+    CHECK (end_time > start_time)
+);
+
+CREATE TABLE IF NOT EXISTS membership_plans (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    name           TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    period         TEXT NOT NULL CHECK (period IN ('Monthly', '3-Month', 'Yearly')),
+    duration_days  INTEGER NOT NULL CHECK (duration_days IN (30, 90, 365)),
+    price          REAL NOT NULL CHECK (price >= 0)
+);
+
+-- A member has at most one membership; renewing moves its end date.
+-- Active / Expired is not stored: it is worked out from end_date, so it can
+-- never be out of date.
+CREATE TABLE IF NOT EXISTS memberships (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id   INTEGER NOT NULL UNIQUE REFERENCES members (id) ON DELETE CASCADE,
+    plan_id     INTEGER NOT NULL REFERENCES membership_plans (id),
+    start_date  TEXT NOT NULL,
+    end_date    TEXT NOT NULL
+);

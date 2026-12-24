@@ -3,10 +3,12 @@
 {% block title %}My sessions{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>{{ trainer.full_name }}</h1>
+  <div>
+    <h1>{{ trainer.full_name }}</h1>
+    <p class="lead">Trainer, {{ trainer.specialty }}</p>
+  </div>
   <a class="button" href="{{ url_for('portal.give_training') }}">Give private training</a>
 </div>
-<p class="lead">Trainer, {{ trainer.specialty }}</p>
 {% if requests %}
 <section>
   <h2>Training requests</h2>

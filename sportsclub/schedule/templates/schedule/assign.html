@@ -2,8 +2,12 @@
 {% from "macros.html" import select %}
 {% block title %}Assign trainer{% endblock %}
 {% block content %}
-<h1>Assign trainer</h1>
-<p class="lead">{{ training.title }}, {{ training.session_date|date }}, {{ training.start_time }} to {{ training.end_time }}</p>
+<div class="page-head">
+  <div>
+    <h1>Assign trainer</h1>
+    <p class="lead">{{ training.title }}, {{ training.session_date|date }}, {{ training.start_time }} to {{ training.end_time }}</p>
+  </div>
+</div>
 {% if trainers %}
 <form method="post" action="{{ url_for('schedule.assign', session_id=training.id) }}" class="panel" data-validate>
   {% set options = [] %}

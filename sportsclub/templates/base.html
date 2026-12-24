@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} | Sports Club</title>
+  <link rel="icon" href="{{ url_for('static', filename='ball.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='forms.js') }}" defer></script>
 </head>
-<body>
+<body{% if not g.user %} class="guest"{% endif %}>
   {% if g.user %}
   <header class="topbar">
     <div class="topbar-inner">

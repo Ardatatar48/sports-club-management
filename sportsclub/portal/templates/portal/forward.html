@@ -2,8 +2,12 @@
 {% from "macros.html" import select %}
 {% block title %}Forward request{% endblock %}
 {% block content %}
-<h1>Forward request</h1>
-<p class="lead">{{ wanted.title }} for {{ wanted.member_name }}, {{ wanted.session_date|date }}, {{ wanted.start_time }} to {{ wanted.end_time }}</p>
+<div class="page-head">
+  <div>
+    <h1>Forward request</h1>
+    <p class="lead">{{ wanted.title }} for {{ wanted.member_name }}, {{ wanted.session_date|date }}, {{ wanted.start_time }} to {{ wanted.end_time }}</p>
+  </div>
+</div>
 {% if others %}
 <form method="post" class="panel" data-validate>
   {% if wanted.sport %}

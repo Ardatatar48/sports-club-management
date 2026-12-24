@@ -2,13 +2,16 @@
 {% from "macros.html" import status %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
+<div class="page-head page-head-court">
 <h1>Dashboard</h1>
+{# The numbers stand in the zones of a court: goal areas, wings and centre circle. #}
 <dl class="totals">
-  {% for key, label in [('members', 'Members'), ('active', 'Active memberships'), ('expired', 'Expired memberships'),
-                        ('trainers', 'Trainers'), ('upcoming', 'Upcoming sessions')] %}
+  {% for key, label in [('members', 'Members'), ('trainers', 'Trainers'), ('active', 'Active memberships'),
+                        ('expired', 'Expired memberships'), ('upcoming', 'Upcoming sessions')] %}
   <div id="total-{{ key }}"><dt>{{ label }}</dt><dd>{{ totals[key] }}</dd></div>
   {% endfor %}
 </dl>
+</div>
 
 <div class="columns">
   <section>

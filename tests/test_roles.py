@@ -130,7 +130,7 @@ class RoleTests(RoleTestCase):
         self.run_sql("DROP TABLE accounts")
         self.run_sql("ALTER TABLE training_sessions DROP COLUMN member_id")
         self.run_sql("ALTER TABLE training_sessions DROP COLUMN advice")
-        for column in ("sport", "lesson", "forwarded_by"):
+        for column in ("sport", "lesson", "forwarded_by", "notice_open"):
             self.run_sql(f"ALTER TABLE training_requests DROP COLUMN {column}")
         create_app({"SECRET_KEY": "test", "DATABASE": self.app.config["DATABASE"]})
         self.assertEqual(self.rows("SELECT * FROM accounts"), [])
@@ -219,6 +219,7 @@ class PrivateTrainingTests(RoleTestCase):
             self.assertEqual(self.client.post(url).status_code, 403, url)
         self.log_in_as("burak", TRAINER_PASSWORD)
         self.assertEqual(self.client.get("/my/requests/new").status_code, 403)
+        self.assertEqual(self.client.post("/my/requests/1/notice/close").status_code, 403)
 
     def give_deniz_a_training(self):
         self.log_in_as("burak", TRAINER_PASSWORD)
@@ -315,6 +316,19 @@ class PrivateTrainingTests(RoleTestCase):
         self.assertIn("forwarded by Burak Sezer", self.log_in_as("deniz", MEMBER_PASSWORD).text)
         self.log_in_as("naz", TRAINER_PASSWORD)
         self.assertEqual(self.post("/my/requests/1/accept").request.path, "/my/trainings/6/advice")
+
+    def test_member_is_notified_of_a_forwarded_request_until_they_close_it(self):
+        notice = "Burak Sezer recommends Naz Erden (Swimming)"
+        self.assertNotIn("recommends", self.request_as_deniz(title="yüzme dersi").text)
+        self.log_in_as("burak", TRAINER_PASSWORD)
+        self.post("/my/requests/1/forward", trainer_id=2)
+        self.log_in_as("elif", MEMBER_PASSWORD)
+        self.assertNotIn("recommends", self.post("/my/requests/1/notice/close").text)
+        self.assertIn(notice, self.log_in_as("deniz", MEMBER_PASSWORD).text)
+        self.assertIn(notice, self.page("/my/"))
+        page = self.post("/my/requests/1/notice/close").text
+        self.assertNotIn(notice, page)
+        self.assertIn("(forwarded by Burak Sezer)", page)
 
     def test_deleting_the_member_removes_their_private_trainings(self):
         self.log_in_as("burak", TRAINER_PASSWORD)

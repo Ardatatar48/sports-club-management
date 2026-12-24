@@ -53,7 +53,7 @@ Ollama does not run on PythonAnywhere, so the published site has no tips and no 
 
 **Private trainings.** A trainer chooses Give private training, picks a member and a time. A member chooses Request training and picks a trainer; the trainer then accepts it, declines it or forwards it to another trainer. An accepted request becomes a private training. Only that member, that trainer and the admin see it. A trainer can cancel their own private trainings.
 
-**The right trainer.** When a member asks a trainer for something they do not teach, the site says which trainer does, or that no trainer at the club teaches it. The member can still send the request. The trainer sees the same hint. Qwen 2.5 decides which lesson the title belongs to, and it can be wrong, so it never blocks a request.
+**The right trainer.** When a member asks a trainer for something they do not teach, the site says which trainer does, or that no trainer at the club teaches it. The member can still send the request. The trainer sees the same hint. When a trainer forwards a request, the member gets a notice on their first page that says who was recommended. Qwen 2.5 decides which lesson the title belongs to, and it can be wrong, so it never blocks a request.
 
 **Advice.** After accepting a request or giving a training, the trainer can write advice for the member, such as a movement to look at or what to wear. The member reads it in their schedule. Get a tip from AI writes a draft with Qwen 2.5; the trainer checks it and saves it.
 

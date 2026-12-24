@@ -87,5 +87,7 @@ CREATE TABLE IF NOT EXISTS training_requests (
     sport         TEXT,
     lesson        TEXT,
     forwarded_by  INTEGER REFERENCES trainers (id),
+    -- 1 while the member has not closed the notice about the forwarding.
+    notice_open   INTEGER NOT NULL DEFAULT 0,
     CHECK (end_time > start_time)
 );

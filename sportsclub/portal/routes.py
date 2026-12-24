@@ -285,6 +285,19 @@ def get_open_request(request_id):
     return wanted
 
 
+@bp.post("/requests/<int:request_id>/notice/close")
+@only_for("member")
+def close_notice(request_id):
+    """The member has read that their request was forwarded."""
+    db = get_db()
+    db.execute(
+        "UPDATE training_requests SET notice_open = 0 WHERE id = ? AND member_id = ?",
+        (request_id, g.user["member_id"]),
+    )
+    db.commit()
+    return redirect(url_for("portal.index"))
+
+
 @bp.route("/requests/<int:request_id>/forward", methods=("GET", "POST"))
 @only_for("trainer")
 def forward_request(request_id):
@@ -307,7 +320,8 @@ def forward_request(request_id):
             errors["trainer_id"] = "Choose a trainer from the list."
         else:
             db.execute(
-                "UPDATE training_requests SET trainer_id = ?, forwarded_by = ? WHERE id = ?",
+                """UPDATE training_requests SET trainer_id = ?, forwarded_by = ?, notice_open = 1
+                   WHERE id = ?""",
                 (chosen["id"], me, request_id),
             )
             db.commit()

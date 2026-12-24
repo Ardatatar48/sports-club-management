@@ -3,6 +3,16 @@
 {% from "portal/sessions.html" import session_table %}
 {% block title %}My membership{% endblock %}
 {% block content %}
+{% for wanted in requests if wanted.notice_open %}
+<div class="notice notice-info notice-close" role="status">
+  <p><strong>{{ wanted.forwarded_by_name }} recommends {{ wanted.trainer_name }} ({{ wanted.specialty }})</strong> for your request
+    "{{ wanted.title }}" on {{ wanted.session_date|date }}, and forwarded it.
+    {% if wanted.status == 'Pending' %}You will see the answer under My requests.{% endif %}</p>
+  <form method="post" action="{{ url_for('portal.close_notice', request_id=wanted.id) }}">
+    <button class="link-button" type="submit">OK<span class="visually-hidden">, close the notice about {{ wanted.title }}</span></button>
+  </form>
+</div>
+{% endfor %}
 <div class="page-head">
   <h1>{{ member.full_name }}</h1>
   <a class="button" href="{{ url_for('portal.request_training') }}">Request training</a>

@@ -110,6 +110,8 @@ tr.muted td { color: var(--ink-soft); }
 .notice { margin: 0 0 1.5rem; padding: .7rem 1rem; border-radius: var(--radius); }
 .notice-success { background: var(--good-bg); color: var(--good); }
 .notice-info { background: #e6edf8; color: var(--navy-dark); }
+.notice-close { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.notice-close p { margin: 0; }
 .notice-error { background: var(--bad-bg); color: var(--bad); }
 
 /* Forms and buttons */

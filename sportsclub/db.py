@@ -15,6 +15,7 @@ ADDED_COLUMNS = [
     ("training_requests", "sport", "TEXT"),
     ("training_requests", "lesson", "TEXT"),
     ("training_requests", "forwarded_by", "INTEGER REFERENCES trainers (id)"),
+    ("training_requests", "notice_open", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 

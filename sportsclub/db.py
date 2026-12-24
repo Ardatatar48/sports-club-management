@@ -8,6 +8,15 @@ from werkzeug.security import generate_password_hash
 
 from .validation import MIN_PASSWORD_LENGTH
 
+# Columns that older databases do not have yet: (table, column, definition).
+ADDED_COLUMNS = [
+    ("training_sessions", "member_id", "INTEGER REFERENCES members (id) ON DELETE CASCADE"),
+    ("training_sessions", "advice", "TEXT NOT NULL DEFAULT ''"),
+    ("training_requests", "sport", "TEXT"),
+    ("training_requests", "lesson", "TEXT"),
+    ("training_requests", "forwarded_by", "INTEGER REFERENCES trainers (id)"),
+]
+
 
 def get_db():
     """Return this request's connection, opening it on first use."""
@@ -29,14 +38,10 @@ def init_db():
     db = get_db()
     with current_app.open_resource("schema.sql") as schema:
         db.executescript(schema.read().decode("utf-8"))
-    columns = {row["name"] for row in db.execute("PRAGMA table_info(training_sessions)")}
-    if "member_id" not in columns:
-        db.execute(
-            """ALTER TABLE training_sessions
-               ADD COLUMN member_id INTEGER REFERENCES members (id) ON DELETE CASCADE"""
-        )
-    if "advice" not in columns:
-        db.execute("ALTER TABLE training_sessions ADD COLUMN advice TEXT NOT NULL DEFAULT ''")
+    for table, column, definition in ADDED_COLUMNS:
+        existing = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
+        if column not in existing:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
     db.commit()
 
 

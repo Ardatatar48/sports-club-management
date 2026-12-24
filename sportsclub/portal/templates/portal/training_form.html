@@ -4,7 +4,16 @@
 {% block content %}
 <h1>{{ heading }}</h1>
 <form method="post" class="panel" data-validate>
+  {% if hint %}
+  <div class="notice notice-info" role="alert">
+    <strong>AI:</strong> This looks like {{ hint.lesson or hint.sport }}, but {{ hint.trainer.full_name }} teaches {{ hint.trainer.specialty }}.
+    {% if hint.others %}You can take this training from {{ hint.others|map(attribute='full_name')|join(' or ') }}.
+    {% else %}No trainer at the club teaches it, so {{ hint.trainer.full_name }} may not be able to give this training.{% endif %}
+  </div>
+  <input type="hidden" name="person_id" value="{{ hint.trainer.id }}">
+  {% else %}
   {{ select('person_id', person_label, options, values.person_id, errors, 'Choose a ' ~ person_label|lower) }}
+  {% endif %}
   {{ field('title', 'Title', values, errors, maxlength=100, placeholder='For example: Shooting practice') }}
   {{ field('session_date', 'Date', values, errors, type='date') }}
   <div class="field-row">
@@ -12,8 +21,17 @@
     {{ field('end_time', 'End time', values, errors, type='time', **{'data-after': 'start_time'}) }}
   </div>
   <div class="actions">
+    {% if hint %}
+    {% for person in hint.others %}
+    <button class="button" type="submit" name="send_to" value="{{ person.id }}">Send to {{ person.full_name }}</button>
+    {% endfor %}
+    <button class="button button-quiet" type="submit" name="send_to" value="{{ hint.trainer.id }}">Send to {{ hint.trainer.full_name }} anyway</button>
+    <a href="{{ url_for('portal.request_training') }}">Start again</a>
+    {% else %}
     <button class="button" type="submit">{{ button }}</button>
     <a href="{{ url_for('portal.index') }}">Back</a>
+    {% endif %}
   </div>
+  {% if asks_qwen %}<p class="hint" role="status" data-busy="Checking which trainer fits. This can take a few seconds."></p>{% endif %}
 </form>
 {% endblock %}

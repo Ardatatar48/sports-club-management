@@ -42,13 +42,16 @@ function check(input) {
 
 for (const form of document.querySelectorAll("form[data-validate]")) {
   form.noValidate = true;
-  const inputs = [...form.querySelectorAll("input, select")];
+  const inputs = [...form.querySelectorAll("input:not([type=hidden]), select")];
+  const busy = form.querySelector("[data-busy]");
 
   form.addEventListener("submit", (event) => {
     const wrong = inputs.filter((input) => !check(input));
     if (wrong.length) {
       event.preventDefault();
       wrong[0].focus();
+    } else if (busy) {
+      busy.textContent = busy.dataset.busy;
     }
   });
   // Once a field is marked wrong, clear the message as soon as it is fixed.

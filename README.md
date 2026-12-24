@@ -35,23 +35,25 @@ Everyone uses the same login page and lands on their own first page.
 | Trainer | Their own sessions, private trainings and the requests sent to them |
 | Member | Their own details, membership, private trainings and requests, and the club's upcoming sessions |
 
-Trainers and members cannot change other records, only their own password. Their logins, private trainings and the AI tips were added on top of the implementation plan, which only has the admin.
+Trainers and members cannot change other records, only their own password. Their logins, private trainings and the AI features were added on top of the implementation plan, which only has the admin.
 
-## AI tips with Qwen 2.5
+## AI with Qwen 2.5
 
-The tips come from the Qwen 2.5 model, which runs on your own computer in [Ollama](https://ollama.com). Install Ollama, then download the model once (about 2 GB):
+The tips for trainers and the hint about the right trainer come from the Qwen 2.5 model, which runs on your own computer in [Ollama](https://ollama.com). Install Ollama, then download the model once (about 2 GB):
 
 ```powershell
 ollama pull qwen2.5:3b
 ```
 
-Ollama must be running when a trainer asks for a tip. Without it the rest of the site works, and the button says that the AI is not available. To use another address or model, set `OLLAMA_URL` or `QWEN_MODEL` before starting the site.
+Ollama must be running when a trainer asks for a tip. Without it the rest of the site works: the tip button says that the AI is not available, and requests are sent without a hint. To use another address or model, set `OLLAMA_URL` or `QWEN_MODEL` before starting the site.
 
-Ollama does not run on PythonAnywhere, so on the published site trainers write the advice themselves.
+Ollama does not run on PythonAnywhere, so the published site has no tips and no hints.
 
 ## User guide
 
-**Private trainings.** A trainer chooses Give private training, picks a member and a time. A member chooses Request training and picks a trainer; the trainer then accepts or declines it. An accepted request becomes a private training. Only that member, that trainer and the admin see it. A trainer can cancel their own private trainings.
+**Private trainings.** A trainer chooses Give private training, picks a member and a time. A member chooses Request training and picks a trainer; the trainer then accepts it, declines it or forwards it to another trainer. An accepted request becomes a private training. Only that member, that trainer and the admin see it. A trainer can cancel their own private trainings.
+
+**The right trainer.** When a member asks a trainer for something they do not teach, the site says which trainer does, or that no trainer at the club teaches it. The member can still send the request. The trainer sees the same hint. Qwen 2.5 decides which lesson the title belongs to, and it can be wrong, so it never blocks a request.
 
 **Advice.** After accepting a request or giving a training, the trainer can write advice for the member, such as a movement to look at or what to wear. The member reads it in their schedule. Get a tip from AI writes a draft with Qwen 2.5; the trainer checks it and saves it.
 

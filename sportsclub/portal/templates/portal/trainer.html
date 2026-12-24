@@ -18,9 +18,17 @@
       <tr>
         <td class="nowrap">{{ wanted.session_date|date }}</td>
         <td class="nowrap">{{ wanted.start_time }} to {{ wanted.end_time }}</td>
-        <td>{{ wanted.title }}</td>
+        <td>{{ wanted.title }}
+          {% if wanted.forwarded_by_name %}<span class="hint">(forwarded by {{ wanted.forwarded_by_name }})</span>{% endif %}
+          {% if wanted.sport and (wanted.lesson or '')|lower != wanted.specialty|lower %}
+          {% set others = trainers_of(wanted.lesson, trainer.id) %}
+          <p class="advice"><strong>AI:</strong> This looks like {{ wanted.lesson or wanted.sport }}.
+            {%- if others %} {{ others|map(attribute='full_name')|join(', ') }} can give it. You can forward the request.
+            {%- else %} No trainer at the club teaches it.{% endif %}</p>
+          {% endif %}</td>
         <td>{{ wanted.member_name }}</td>
         <td class="row-actions">
+          <a href="{{ url_for('portal.forward_request', request_id=wanted.id) }}">Forward<span class="visually-hidden"> {{ wanted.title }} for {{ wanted.member_name }}</span></a>
           {% for answer in ('accept', 'decline') %}
           <form method="post" action="{{ url_for('portal.answer_request', request_id=wanted.id, answer=answer) }}">
             <button class="link-button {{ 'danger' if answer == 'decline' }}" type="submit">{{ answer|capitalize }}<span class="visually-hidden"> {{ wanted.title }} for {{ wanted.member_name }}</span></button>

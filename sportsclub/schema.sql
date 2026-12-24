@@ -82,5 +82,10 @@ CREATE TABLE IF NOT EXISTS training_requests (
     end_time      TEXT NOT NULL,
     status        TEXT NOT NULL DEFAULT 'Pending'
                   CHECK (status IN ('Pending', 'Accepted', 'Declined')),
+    -- What Qwen made of the title: the sport, and the club's lesson for it.
+    -- No sport means it was not asked; a sport without a lesson, that no trainer teaches it.
+    sport         TEXT,
+    lesson        TEXT,
+    forwarded_by  INTEGER REFERENCES trainers (id),
     CHECK (end_time > start_time)
 );

@@ -21,12 +21,20 @@ class RoleTestCase(test_plan.AppTestCase):
 
     def setUp(self):
         super().setUp()
+        # Never ask the real Qwen. Tests that need an answer use qwen_says().
+        self.urlopen = mock.patch("urllib.request.urlopen", side_effect=OSError("off")).start()
+        self.addCleanup(mock.patch.stopall)
         with self.app.app_context():
             seed_demo()
         self.login()
         self.post("/members/1/login", username="deniz", password=MEMBER_PASSWORD)
         self.post("/trainers/1/login", username="burak", password=TRAINER_PASSWORD)
         self.post("/logout")
+
+    def qwen_says(self, *answers):
+        self.urlopen.side_effect = [
+            io.BytesIO(json.dumps({"message": {"content": answer}}).encode()) for answer in answers
+        ]
 
     def log_in_as(self, username, password):
         return self.post("/login", username=username, password=password)
@@ -122,8 +130,11 @@ class RoleTests(RoleTestCase):
         self.run_sql("DROP TABLE accounts")
         self.run_sql("ALTER TABLE training_sessions DROP COLUMN member_id")
         self.run_sql("ALTER TABLE training_sessions DROP COLUMN advice")
+        for column in ("sport", "lesson", "forwarded_by"):
+            self.run_sql(f"ALTER TABLE training_requests DROP COLUMN {column}")
         create_app({"SECRET_KEY": "test", "DATABASE": self.app.config["DATABASE"]})
         self.assertEqual(self.rows("SELECT * FROM accounts"), [])
+        self.assertEqual(self.rows("SELECT sport, lesson, forwarded_by FROM training_requests"), [])
         self.assertEqual(len(self.rows("SELECT id, member_id, advice FROM training_sessions")), 5)
         self.assertEqual(len(self.rows("SELECT * FROM members")), 5)
 
@@ -203,7 +214,8 @@ class PrivateTrainingTests(RoleTestCase):
     def test_each_role_has_only_its_own_actions(self):
         self.log_in_as("deniz", MEMBER_PASSWORD)
         for url in ("/my/trainings/give", "/my/trainings/1/cancel", "/my/requests/1/accept",
-                    "/my/trainings/1/advice", "/my/trainings/1/tip"):
+                    "/my/trainings/1/advice", "/my/trainings/1/tip",
+                    "/my/requests/1/forward"):
             self.assertEqual(self.client.post(url).status_code, 403, url)
         self.log_in_as("burak", TRAINER_PASSWORD)
         self.assertEqual(self.client.get("/my/requests/new").status_code, 403)
@@ -236,11 +248,10 @@ class PrivateTrainingTests(RoleTestCase):
 
     def test_ai_tip_asks_qwen_without_the_members_name_and_saves_nothing(self):
         self.give_deniz_a_training()
-        reply = io.BytesIO(json.dumps({"message": {"content": " Watch the set shot.\n"}}).encode())
-        with mock.patch("urllib.request.urlopen", return_value=reply) as urlopen:
-            response = self.client.post("/my/trainings/6/tip")
+        self.qwen_says(" Watch the set shot.\n")
+        response = self.client.post("/my/trainings/6/tip")
         self.assertEqual(response.json, {"tip": "Watch the set shot."})
-        sent = urlopen.call_args.args[0].data.decode()
+        sent = self.urlopen.call_args.args[0].data.decode()
         self.assertIn("qwen2.5", sent)
         self.assertIn("Shooting", sent)
         self.assertNotIn("Deniz", sent)
@@ -253,6 +264,57 @@ class PrivateTrainingTests(RoleTestCase):
                 response = self.client.post("/my/trainings/6/tip")
             self.assertEqual(response.status_code, 503)
             self.assertIn("write the advice yourself", response.json["error"])
+
+    def test_member_is_told_who_teaches_the_requested_sport(self):
+        self.log_in_as("deniz", MEMBER_PASSWORD)
+        self.qwen_says('{"sport": "swimming"}')
+        wanted = self.training(title="yüzme dersi")  # sent to Burak, who teaches basketball
+        page = self.post("/my/requests/new", **wanted).text
+        self.assertIn("You can take this training from Naz Erden.", page)
+        self.assertEqual(self.rows("SELECT * FROM training_requests"), [])
+        self.post("/my/requests/new", **wanted, send_to=2)
+        saved = self.rows("SELECT trainer_id, lesson FROM training_requests")
+        self.assertEqual(saved, [{"trainer_id": 2, "lesson": "Swimming"}])
+
+    def test_member_is_told_when_no_trainer_teaches_it_but_can_still_send(self):
+        self.log_in_as("deniz", MEMBER_PASSWORD)
+        self.qwen_says('{"sport": "archery"}', '{"lesson": "None of these"}')
+        wanted = self.training(title="okçuluk eğitimi")
+        page = self.post("/my/requests/new", **wanted).text
+        self.assertIn("This looks like archery", page)
+        self.assertIn("No trainer at the club teaches it, so Burak Sezer may not be able", page)
+        self.post("/my/requests/new", **wanted, send_to=1)
+        self.assertIn("No trainer at the club teaches it", self.log_in_as("burak", TRAINER_PASSWORD).text)
+
+    def test_changed_title_is_checked_again(self):
+        self.log_in_as("deniz", MEMBER_PASSWORD)
+        self.qwen_says('{"sport": "swimming"}', '{"sport": "archery"}', '{"lesson": "None of these"}')
+        self.post("/my/requests/new", **self.training(title="yüzme"))
+        page = self.post("/my/requests/new", **self.training(title="okçuluk"), send_to=2).text
+        self.assertIn("Naz Erden may not be able", page)
+        self.assertEqual(self.rows("SELECT * FROM training_requests"), [])
+
+    def test_fitting_request_or_silent_qwen_sends_at_once(self):
+        self.log_in_as("deniz", MEMBER_PASSWORD)
+        self.post("/my/requests/new", **self.training(title="Shooting"))
+        self.qwen_says('{"sport": "basketball"}')
+        self.post("/my/requests/new", **self.training(title="Free throws"))
+        saved = self.rows("SELECT sport FROM training_requests ORDER BY id")
+        self.assertEqual([row["sport"] for row in saved], [None, "basketball"])
+
+    def test_trainer_forwards_a_request_to_the_right_trainer(self):
+        self.request_as_deniz(title="yüzme dersi")
+        self.log_in_as("burak", TRAINER_PASSWORD)
+        self.qwen_says('{"sport": "swimming"}')
+        page = self.page("/my/requests/1/forward")
+        self.assertIn("Naz Erden can give it.", page)
+        self.assertIn('<option value="2" selected>', page)
+        self.assertIn("Choose a trainer", self.post("/my/requests/1/forward", trainer_id=1).text)
+        self.assertIn("forwarded to Naz Erden", self.post("/my/requests/1/forward", trainer_id=2).text)
+        self.assertIn("no longer open", self.post("/my/requests/1/accept").text)
+        self.assertIn("forwarded by Burak Sezer", self.log_in_as("deniz", MEMBER_PASSWORD).text)
+        self.log_in_as("naz", TRAINER_PASSWORD)
+        self.assertEqual(self.post("/my/requests/1/accept").request.path, "/my/trainings/6/advice")
 
     def test_deleting_the_member_removes_their_private_trainings(self):
         self.log_in_as("burak", TRAINER_PASSWORD)

@@ -46,7 +46,7 @@
         <td class="nowrap">{{ wanted.session_date|date }}</td>
         <td class="nowrap">{{ wanted.start_time }} to {{ wanted.end_time }}</td>
         <td>{{ wanted.title }}</td>
-        <td>{{ wanted.trainer_name }}</td>
+        <td>{{ wanted.trainer_name }}{% if wanted.forwarded_by_name %} <span class="hint">(forwarded by {{ wanted.forwarded_by_name }})</span>{% endif %}</td>
         <td>{{ status(wanted.status) }}</td>
       </tr>
       {% endfor %}

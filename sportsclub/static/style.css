@@ -109,6 +109,7 @@ tr.muted td { color: var(--ink-soft); }
 /* Messages */
 .notice { margin: 0 0 1.5rem; padding: .7rem 1rem; border-radius: var(--radius); }
 .notice-success { background: var(--good-bg); color: var(--good); }
+.notice-info { background: #e6edf8; color: var(--navy-dark); }
 .notice-error { background: var(--bad-bg); color: var(--bad); }
 
 /* Forms and buttons */
@@ -127,6 +128,8 @@ tr.muted td { color: var(--ink-soft); }
 .field [aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .field-error { margin: .3rem 0 0; color: var(--bad); font-size: .9rem; }
 .field textarea { display: block; resize: vertical; }
+.panel [data-busy] { margin: 1rem 0 0; }
+.panel [data-busy]:empty { display: none; }
 .ai-tip { margin-bottom: 1.25rem; }
 .ai-tip .hint { margin: .5rem 0 0; }
 .button:disabled { opacity: .6; cursor: wait; }

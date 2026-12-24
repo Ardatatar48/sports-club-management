@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import select %}
+{% block title %}Forward request{% endblock %}
+{% block content %}
+<h1>Forward request</h1>
+<p class="lead">{{ wanted.title }} for {{ wanted.member_name }}, {{ wanted.session_date|date }}, {{ wanted.start_time }} to {{ wanted.end_time }}</p>
+{% if others %}
+<form method="post" class="panel" data-validate>
+  {% if wanted.sport %}
+  <p class="notice notice-info"><strong>AI:</strong> This looks like {{ wanted.lesson or wanted.sport }}.
+    {%- if suggested %} {{ suggested|map(attribute='full_name')|join(', ') }} can give it.
+    {%- elif not wanted.lesson %} No trainer at the club teaches it.
+    {%- else %} You teach it yourself.{% endif %}</p>
+  {% endif %}
+  {% set options = [] %}
+  {% for person in others %}{% set _ = options.append((person.id, person.full_name ~ ' (' ~ person.specialty ~ ')')) %}{% endfor %}
+  {{ select('trainer_id', 'Trainer', options, selected, errors, 'Choose a trainer') }}
+  <div class="actions">
+    <button class="button" type="submit">Forward request</button>
+    <a href="{{ url_for('portal.index') }}">Back</a>
+  </div>
+</form>
+{% else %}
+<p class="empty">There is no other trainer to forward this to.</p>
+<p><a href="{{ url_for('portal.index') }}">Back</a></p>
+{% endif %}
+{% endblock %}

@@ -59,11 +59,15 @@ def check_access():
 
 @bp.route("/login", methods=("GET", "POST"))
 def login():
-    if g.user:
+    if g.user and request.method == "GET":
         return redirect(url_for(home_endpoint()))
 
     username = ""
     if request.method == "POST":
+        # The Back button can show this form to someone who is still logged in.
+        # What they type now decides, so the earlier login ends here.
+        session.clear()
+        g.user = None
         username = request.form.get("username", "").strip()
         db = get_db()
         user = (
@@ -71,7 +75,6 @@ def login():
             or db.execute(ACCOUNT + " WHERE username = ?", (username,)).fetchone()
         )
         if user and check_password_hash(user["password_hash"], request.form.get("password", "")):
-            session.clear()
             session["user_id" if user["role"] == "admin" else "account_id"] = user["id"]
             g.user = user
             return redirect(url_for(home_endpoint()))

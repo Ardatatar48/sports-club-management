@@ -36,6 +36,13 @@ class RoleTests(test_plan.AppTestCase):
             self.assertEqual(self.log_in_as(username, password).request.path, path)
             self.post("/logout")
 
+    def test_new_login_replaces_the_earlier_one(self):
+        self.log_in_as("deniz", MEMBER_PASSWORD)
+        self.assertIn("Burak Sezer</h1>", self.log_in_as("burak", TRAINER_PASSWORD).text)
+        self.assertEqual(self.log_in_as(test_plan.USERNAME, test_plan.PASSWORD).request.path, "/")
+        self.assertIn("Wrong username", self.log_in_as("deniz", "wrong-password").text)
+        self.assertEqual(self.client.get("/").location, "/login")
+
     def test_member_sees_only_their_own_record_and_the_schedule(self):
         page = self.log_in_as("deniz", MEMBER_PASSWORD).text
         for text in ("Deniz Aksoy", "Yearly", "Morning swim", "Naz Erden"):

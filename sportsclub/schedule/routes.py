@@ -8,9 +8,10 @@ from ..db import get_db
 from . import bp
 
 SESSION_WITH_TRAINER = """
-    SELECT s.*, t.full_name AS trainer_name
+    SELECT s.*, t.full_name AS trainer_name, m.full_name AS member_name
     FROM training_sessions s
     LEFT JOIN trainers t ON t.id = s.trainer_id
+    LEFT JOIN members m ON m.id = s.member_id
 """
 
 
@@ -35,12 +36,20 @@ def get_open_session(session_id):
     return training
 
 
-def list_sessions(trainer_id=None):
-    """Return (upcoming, past) sessions, of one trainer or of the whole club."""
+def list_sessions(trainer_id=None, member_id=None):
+    """Return (upcoming, past) sessions.
+
+    With trainer_id: only that trainer's. With member_id: the club's sessions and
+    that member's private ones, never another member's. With neither: all.
+    """
     db = get_db()
     ends_at = "s.session_date || ' ' || s.end_time"
-    values = {"now": now_text(), "trainer_id": trainer_id}
-    only = "AND s.trainer_id = :trainer_id" if trainer_id is not None else ""
+    values = {"now": now_text(), "trainer_id": trainer_id, "member_id": member_id}
+    only = ""
+    if trainer_id is not None:
+        only += " AND s.trainer_id = :trainer_id"
+    if member_id is not None:
+        only += " AND (s.member_id IS NULL OR s.member_id = :member_id)"
     upcoming = db.execute(
         f"""{SESSION_WITH_TRAINER} WHERE {ends_at} > :now {only}
             ORDER BY s.session_date, s.start_time""",
@@ -54,6 +63,33 @@ def list_sessions(trainer_id=None):
     return upcoming, past
 
 
+def read_session_form(errors):
+    """Title, date and times, checked the same way wherever a session is planned."""
+    values = {
+        "title": validation.text(request.form, "title", "Title", errors),
+        "session_date": validation.iso_date(request.form, "session_date", "Date", errors),
+        "start_time": validation.clock_time(request.form, "start_time", "Start time", errors),
+        "end_time": validation.clock_time(request.form, "end_time", "End time", errors),
+    }
+    start, end = values["start_time"], values["end_time"]
+    if start and end and end <= start:
+        errors["end_time"] = "End time must be after the start time."
+    if values["session_date"] and start and f"{values['session_date']} {start}" < now_text():
+        errors["session_date"] = "The session cannot start in the past."
+    return values
+
+
+def find_clash(planned, trainer_id=None, member_id=None, ignore_id=None):
+    """Return a scheduled session of this trainer or member at the same time, or None."""
+    return get_db().execute(
+        """SELECT title, start_time, end_time FROM training_sessions
+           WHERE (trainer_id = ? OR member_id = ?) AND id IS NOT ? AND status = 'Scheduled'
+             AND session_date = ? AND start_time < ? AND end_time > ?""",
+        (trainer_id, member_id, ignore_id, planned["session_date"],
+         planned["end_time"], planned["start_time"]),
+    ).fetchone()
+
+
 @bp.get("/")
 def index():
     upcoming, past = list_sessions()
@@ -64,17 +100,7 @@ def index():
 def create():
     values, errors = {}, {}
     if request.method == "POST":
-        values = {
-            "title": validation.text(request.form, "title", "Title", errors),
-            "session_date": validation.iso_date(request.form, "session_date", "Date", errors),
-            "start_time": validation.clock_time(request.form, "start_time", "Start time", errors),
-            "end_time": validation.clock_time(request.form, "end_time", "End time", errors),
-        }
-        start, end = values["start_time"], values["end_time"]
-        if start and end and end <= start:
-            errors["end_time"] = "End time must be after the start time."
-        if values["session_date"] and start and f"{values['session_date']} {start}" < now_text():
-            errors["session_date"] = "The session cannot start in the past."
+        values = read_session_form(errors)
         if not errors:
             db = get_db()
             cursor = db.execute(
@@ -103,13 +129,7 @@ def assign(session_id):
         if trainer is None:
             errors["trainer_id"] = "Choose a trainer from the list."
         else:
-            clash = db.execute(
-                """SELECT title, start_time, end_time FROM training_sessions
-                   WHERE trainer_id = ? AND id != ? AND status = 'Scheduled'
-                     AND session_date = ? AND start_time < ? AND end_time > ?""",
-                (selected, session_id, training["session_date"],
-                 training["end_time"], training["start_time"]),
-            ).fetchone()
+            clash = find_clash(training, trainer_id=selected, ignore_id=session_id)
             if clash:
                 errors["trainer_id"] = (
                     f"{trainer['full_name']} already has {clash['title']} "

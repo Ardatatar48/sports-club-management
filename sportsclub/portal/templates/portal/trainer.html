@@ -2,17 +2,47 @@
 {% from "portal/sessions.html" import session_table %}
 {% block title %}My sessions{% endblock %}
 {% block content %}
-<h1>{{ trainer.full_name }}</h1>
+<div class="page-head">
+  <h1>{{ trainer.full_name }}</h1>
+  <a class="button" href="{{ url_for('portal.give_training') }}">Give private training</a>
+</div>
 <p class="lead">Trainer, {{ trainer.specialty }}</p>
+{% if requests %}
+<section>
+  <h2>Training requests</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Date</th><th>Time</th><th>Training</th><th>Member</th><th></th></tr></thead>
+    <tbody>
+      {% for wanted in requests %}
+      <tr>
+        <td class="nowrap">{{ wanted.session_date|date }}</td>
+        <td class="nowrap">{{ wanted.start_time }} to {{ wanted.end_time }}</td>
+        <td>{{ wanted.title }}</td>
+        <td>{{ wanted.member_name }}</td>
+        <td class="row-actions">
+          {% for answer in ('accept', 'decline') %}
+          <form method="post" action="{{ url_for('portal.answer_request', request_id=wanted.id, answer=answer) }}">
+            <button class="link-button {{ 'danger' if answer == 'decline' }}" type="submit">{{ answer|capitalize }}<span class="visually-hidden"> {{ wanted.title }} for {{ wanted.member_name }}</span></button>
+          </form>
+          {% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
 <section>
   <h2>My upcoming sessions</h2>
-  {% if upcoming %}{{ session_table(upcoming) }}
+  {% if upcoming %}{{ session_table(upcoming, for_trainer=true, editable=true) }}
   {% else %}<p class="empty">You have no upcoming sessions.</p>{% endif %}
 </section>
 {% if past %}
 <section>
   <h2>My past sessions</h2>
-  {{ session_table(past) }}
+  {{ session_table(past, for_trainer=true) }}
 </section>
 {% endif %}
 {% endblock %}

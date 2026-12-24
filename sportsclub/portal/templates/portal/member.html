@@ -3,7 +3,10 @@
 {% from "portal/sessions.html" import session_table %}
 {% block title %}My membership{% endblock %}
 {% block content %}
-<h1>{{ member.full_name }}</h1>
+<div class="page-head">
+  <h1>{{ member.full_name }}</h1>
+  <a class="button" href="{{ url_for('portal.request_training') }}">Request training</a>
+</div>
 <div class="columns">
   <section>
     <h2>My membership</h2>
@@ -31,9 +34,30 @@
     </dl>
   </section>
 </div>
+{% if requests %}
+<section>
+  <h2>My requests</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Date</th><th>Time</th><th>Training</th><th>Trainer</th><th>Answer</th></tr></thead>
+    <tbody>
+      {% for wanted in requests %}
+      <tr>
+        <td class="nowrap">{{ wanted.session_date|date }}</td>
+        <td class="nowrap">{{ wanted.start_time }} to {{ wanted.end_time }}</td>
+        <td>{{ wanted.title }}</td>
+        <td>{{ wanted.trainer_name }}</td>
+        <td>{{ status(wanted.status) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
 <section>
   <h2>Training schedule</h2>
-  {% if upcoming %}{{ session_table(upcoming, show_trainer=true) }}
+  {% if upcoming %}{{ session_table(upcoming) }}
   {% else %}<p class="empty">There are no upcoming sessions.</p>{% endif %}
 </section>
 {% endblock %}

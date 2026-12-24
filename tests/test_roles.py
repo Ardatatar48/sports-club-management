@@ -13,7 +13,7 @@ from sportsclub.db import seed_demo  # noqa: E402
 MEMBER_PASSWORD, TRAINER_PASSWORD = "member-pass", "trainer-pass"
 
 
-class RoleTests(test_plan.AppTestCase):
+class RoleTestCase(test_plan.AppTestCase):
     """Uses the demo records: member 1 is Deniz Aksoy, trainer 1 is Burak Sezer."""
 
     def setUp(self):
@@ -28,6 +28,8 @@ class RoleTests(test_plan.AppTestCase):
     def log_in_as(self, username, password):
         return self.post("/login", username=username, password=password)
 
+
+class RoleTests(RoleTestCase):
     def test_each_role_lands_on_its_own_page(self):
         for username, password, path in (
             ("deniz", MEMBER_PASSWORD, "/my/"), ("burak", TRAINER_PASSWORD, "/my/"),
@@ -58,11 +60,11 @@ class RoleTests(test_plan.AppTestCase):
             self.assertNotIn(text, page)
 
     def test_members_and_trainers_cannot_open_any_admin_page(self):
-        allowed = {"static", "auth.login", "auth.logout", "portal.index", "portal.password"}
+        allowed = {"static", "auth.login", "auth.logout"}
         for username, password in (("deniz", MEMBER_PASSWORD), ("burak", TRAINER_PASSWORD)):
             self.log_in_as(username, password)
             for rule in self.app.url_map.iter_rules():
-                if rule.endpoint in allowed:
+                if rule.endpoint in allowed or rule.endpoint.startswith("portal."):
                     continue
                 url = re.sub(r"<[^>]+>", "1", rule.rule)
                 for method in rule.methods & {"GET", "POST"}:
@@ -115,9 +117,98 @@ class RoleTests(test_plan.AppTestCase):
 
     def test_older_database_gets_the_new_table(self):
         self.run_sql("DROP TABLE accounts")
+        self.run_sql("ALTER TABLE training_sessions DROP COLUMN member_id")
         create_app({"SECRET_KEY": "test", "DATABASE": self.app.config["DATABASE"]})
         self.assertEqual(self.rows("SELECT * FROM accounts"), [])
+        self.assertEqual(len(self.rows("SELECT id, member_id FROM training_sessions")), 5)
         self.assertEqual(len(self.rows("SELECT * FROM members")), 5)
+
+
+class PrivateTrainingTests(RoleTestCase):
+    """Deniz (member 1) and Elif (member 2) with Burak (trainer 1) and Naz (trainer 2)."""
+
+    def setUp(self):
+        super().setUp()
+        self.login()
+        self.post("/members/2/login", username="elif", password=MEMBER_PASSWORD)
+        self.post("/trainers/2/login", username="naz", password=TRAINER_PASSWORD)
+
+    def training(self, person_id=1, start="10:00", end="11:00", offset=2, title="Shooting"):
+        return {"person_id": person_id, "title": title, "session_date": test_plan.day(offset),
+                "start_time": start, "end_time": end}
+
+    def request_as_deniz(self, **changes):
+        self.log_in_as("deniz", MEMBER_PASSWORD)
+        return self.post("/my/requests/new", **self.training(**changes))
+
+    def test_only_the_chosen_member_sees_a_private_training(self):
+        self.log_in_as("burak", TRAINER_PASSWORD)
+        self.assertIn("planned for Deniz Aksoy", self.post("/my/trainings/give", **self.training()).text)
+        self.assertIn("Shooting", self.log_in_as("deniz", MEMBER_PASSWORD).text)
+        self.assertNotIn("Shooting", self.log_in_as("elif", MEMBER_PASSWORD).text)
+        self.assertNotIn("Shooting", self.log_in_as("naz", TRAINER_PASSWORD).text)
+        self.login()
+        self.assertIn("(private, Deniz Aksoy)", self.page("/schedule/"))
+
+    def test_accepted_request_becomes_a_training(self):
+        self.assertIn("Pending", self.request_as_deniz().text)
+        self.assertIn("Training requests", self.log_in_as("burak", TRAINER_PASSWORD).text)
+        self.post("/my/requests/1/accept")
+        self.post("/my/requests/1/accept")
+        private = self.rows("SELECT * FROM training_sessions WHERE member_id IS NOT NULL")
+        self.assertEqual([(row["member_id"], row["trainer_id"]) for row in private], [(1, 1)])
+        self.assertIn("Accepted", self.log_in_as("deniz", MEMBER_PASSWORD).text)
+
+    def test_declined_request_adds_no_training(self):
+        self.request_as_deniz()
+        self.log_in_as("burak", TRAINER_PASSWORD)
+        self.post("/my/requests/1/decline")
+        self.assertEqual(self.rows("SELECT * FROM training_sessions WHERE member_id IS NOT NULL"), [])
+        self.assertIn("Declined", self.log_in_as("deniz", MEMBER_PASSWORD).text)
+
+    def test_another_trainer_cannot_answer_or_cancel(self):
+        self.request_as_deniz()
+        self.log_in_as("naz", TRAINER_PASSWORD)
+        self.assertIn("no longer open", self.post("/my/requests/1/accept").text)
+        self.log_in_as("burak", TRAINER_PASSWORD)
+        self.post("/my/requests/1/accept")
+        self.log_in_as("naz", TRAINER_PASSWORD)
+        self.assertEqual(self.post("/my/trainings/6/cancel").status_code, 404)
+        self.log_in_as("burak", TRAINER_PASSWORD)
+        self.assertEqual(self.post("/my/trainings/3/cancel").status_code, 404)  # a club session
+        self.assertIn("is cancelled", self.post("/my/trainings/6/cancel").text)
+
+    def test_busy_trainer_or_member_is_rejected(self):
+        self.request_as_deniz(start="10:30", end="11:30")
+        self.log_in_as("burak", TRAINER_PASSWORD)
+        self.post("/my/trainings/give", **self.training(person_id=2))
+        self.assertIn("You already have Shooting", self.post("/my/trainings/give", **self.training()).text)
+        self.assertIn("You already have Shooting", self.post("/my/requests/1/accept").text)
+        self.assertEqual(self.rows("SELECT status FROM training_requests")[0]["status"], "Pending")
+        self.log_in_as("naz", TRAINER_PASSWORD)
+        response = self.post("/my/trainings/give", **self.training(person_id=2))
+        self.assertIn("member already has a private training", response.text)
+
+    def test_bad_input_is_rejected(self):
+        self.assertIn("Choose a trainer", self.request_as_deniz(person_id=99).text)
+        self.assertIn("in the past", self.request_as_deniz(offset=-1).text)
+        self.assertIn("after the start time", self.request_as_deniz(end="09:00").text)
+        self.assertIn("Title is required", self.request_as_deniz(title=" ").text)
+        self.assertEqual(self.rows("SELECT * FROM training_requests"), [])
+
+    def test_each_role_has_only_its_own_actions(self):
+        self.log_in_as("deniz", MEMBER_PASSWORD)
+        for url in ("/my/trainings/give", "/my/trainings/1/cancel", "/my/requests/1/accept"):
+            self.assertEqual(self.client.post(url).status_code, 403, url)
+        self.log_in_as("burak", TRAINER_PASSWORD)
+        self.assertEqual(self.client.get("/my/requests/new").status_code, 403)
+
+    def test_deleting_the_member_removes_their_private_trainings(self):
+        self.log_in_as("burak", TRAINER_PASSWORD)
+        self.post("/my/trainings/give", **self.training())
+        self.login()
+        self.post("/members/1/delete")
+        self.assertNotIn("Shooting", self.page("/schedule/"))
 
 
 if __name__ == "__main__":

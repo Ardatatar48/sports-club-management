@@ -26,7 +26,7 @@ def create_app(test_config=None):
     db.init_app(app)
     filters.init_app(app)
     if os.path.exists(app.config["DATABASE"]):
-        # Adds tables that are new in this version to an older database.
+        # Adds tables and columns that are new in this version to an older database.
         with app.app_context():
             db.init_db()
 

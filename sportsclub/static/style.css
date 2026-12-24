@@ -103,8 +103,8 @@ tr.muted td { color: var(--ink-soft); }
   display: inline-block; padding: .1rem .55rem; border-radius: 4px; white-space: nowrap;
   font-size: .85rem; font-weight: 600; background: #e8ecf2; color: #47546a;
 }
-.status-active, .status-scheduled { background: var(--good-bg); color: var(--good); }
-.status-expired, .status-cancelled { background: var(--bad-bg); color: var(--bad); }
+.status-active, .status-scheduled, .status-accepted { background: var(--good-bg); color: var(--good); }
+.status-expired, .status-cancelled, .status-declined { background: var(--bad-bg); color: var(--bad); }
 
 /* Messages */
 .notice { margin: 0 0 1.5rem; padding: .7rem 1rem; border-radius: var(--radius); }

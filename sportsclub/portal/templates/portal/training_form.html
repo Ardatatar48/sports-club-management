@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "macros.html" import field, select %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<form method="post" class="panel" data-validate>
+  {{ select('person_id', person_label, options, values.person_id, errors, 'Choose a ' ~ person_label|lower) }}
+  {{ field('title', 'Title', values, errors, maxlength=100, placeholder='For example: Shooting practice') }}
+  {{ field('session_date', 'Date', values, errors, type='date') }}
+  <div class="field-row">
+    {{ field('start_time', 'Start time', values, errors, type='time') }}
+    {{ field('end_time', 'End time', values, errors, type='time', **{'data-after': 'start_time'}) }}
+  </div>
+  <div class="actions">
+    <button class="button" type="submit">{{ button }}</button>
+    <a href="{{ url_for('portal.index') }}">Back</a>
+  </div>
+</form>
+{% endblock %}

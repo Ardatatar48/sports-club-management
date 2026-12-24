@@ -32,18 +32,20 @@ Everyone uses the same login page and lands on their own first page.
 | Role | Can open |
 |---|---|
 | Admin | Everything |
-| Trainer | Their own upcoming and past sessions |
-| Member | Their own details and membership, and the club's upcoming sessions |
+| Trainer | Their own sessions, private trainings and the requests sent to them |
+| Member | Their own details, membership, private trainings and requests, and the club's upcoming sessions |
 
-Trainers and members cannot change records, only their own password. Their logins were added on top of the implementation plan, which only has the admin.
+Trainers and members cannot change other records, only their own password. Their logins and private trainings were added on top of the implementation plan, which only has the admin.
 
 ## User guide
+
+**Private trainings.** A trainer chooses Give private training, picks a member and a time. A member chooses Request training and picks a trainer; the trainer then accepts or declines it. An accepted request becomes a private training. Only that member, that trainer and the admin see it. A trainer can cancel their own private trainings.
 
 **Logins.** Only the admin creates them. For a member, open their page and choose Create login. For a trainer, choose Create login in the Trainers list. Use the same place to change the username, set a new password or remove the login.
 
 **Plans.** Start here, because a membership needs a plan. Open Memberships and choose Create plan. Monthly lasts 30 days, 3-Month 90 days and Yearly 365 days.
 
-**Members.** Open Members and choose Register member. Click a name to see, update or delete that member. Deleting a member also deletes their membership and login.
+**Members.** Open Members and choose Register member. Click a name to see, update or delete that member. Deleting a member also deletes their membership, login and private trainings.
 
 **Memberships.** On a member's page, choose Give membership. Later, choose Renew membership on the same page.
 - An active membership continues from its current end date.
@@ -89,7 +91,7 @@ app.py                    starts the site
 wsgi_pythonanywhere.py    settings for PythonAnywhere
 sportsclub/
   __init__.py             creates the app and registers the Blueprints
-  schema.sql              the seven tables
+  schema.sql              the eight tables
   db.py                   database connection and setup commands
   validation.py           server-side form checks
   auth/                   login, logout, access check on every page

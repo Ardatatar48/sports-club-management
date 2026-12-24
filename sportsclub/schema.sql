@@ -1,4 +1,4 @@
--- The seven tables of the system. Dates are ISO text (YYYY-MM-DD), times HH:MM.
+-- The eight tables of the system. Dates are ISO text (YYYY-MM-DD), times HH:MM.
 
 -- One admin account only, so the id is always 1.
 CREATE TABLE IF NOT EXISTS users (
@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS trainers (
     phone       TEXT NOT NULL
 );
 
+-- A session with a member_id is a private training: only that member sees it,
+-- and it is removed with them. Other sessions are for the whole club.
 CREATE TABLE IF NOT EXISTS training_sessions (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     title         TEXT NOT NULL,
@@ -33,6 +35,7 @@ CREATE TABLE IF NOT EXISTS training_sessions (
     trainer_id    INTEGER REFERENCES trainers (id),
     status        TEXT NOT NULL DEFAULT 'Scheduled'
                   CHECK (status IN ('Scheduled', 'Cancelled')),
+    member_id     INTEGER REFERENCES members (id) ON DELETE CASCADE,
     CHECK (end_time > start_time)
 );
 
@@ -64,4 +67,19 @@ CREATE TABLE IF NOT EXISTS accounts (
     member_id      INTEGER UNIQUE REFERENCES members (id) ON DELETE CASCADE,
     trainer_id     INTEGER UNIQUE REFERENCES trainers (id) ON DELETE CASCADE,
     CHECK ((member_id IS NULL) != (trainer_id IS NULL))
+);
+
+-- A member asks a trainer for a private training. Accepting the request adds
+-- the session to training_sessions.
+CREATE TABLE IF NOT EXISTS training_requests (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id     INTEGER NOT NULL REFERENCES members (id) ON DELETE CASCADE,
+    trainer_id    INTEGER NOT NULL REFERENCES trainers (id) ON DELETE CASCADE,
+    title         TEXT NOT NULL,
+    session_date  TEXT NOT NULL,
+    start_time    TEXT NOT NULL,
+    end_time      TEXT NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'Pending'
+                  CHECK (status IN ('Pending', 'Accepted', 'Declined')),
+    CHECK (end_time > start_time)
 );

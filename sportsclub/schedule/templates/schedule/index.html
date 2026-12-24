@@ -11,7 +11,7 @@
     <tr {% if training.status == 'Cancelled' %}class="muted"{% endif %}>
       <td class="nowrap">{{ training.session_date|date }}</td>
       <td class="nowrap">{{ training.start_time }} to {{ training.end_time }}</td>
-      <td>{{ training.title }}</td>
+      <td>{{ training.title }}{% if training.member_id %} <span class="hint">(private, {{ training.member_name }})</span>{% endif %}</td>
       <td>{{ training.trainer_name or 'Not assigned' }}</td>
       <td>{{ status(training.status) }}</td>
       {% if editable %}

@@ -25,9 +25,17 @@ def close_db(error=None):
 
 
 def init_db():
-    """Create missing tables. Existing data is kept."""
+    """Create missing tables and columns. Existing data is kept."""
+    db = get_db()
     with current_app.open_resource("schema.sql") as schema:
-        get_db().executescript(schema.read().decode("utf-8"))
+        db.executescript(schema.read().decode("utf-8"))
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(training_sessions)")}
+    if "member_id" not in columns:
+        db.execute(
+            """ALTER TABLE training_sessions
+               ADD COLUMN member_id INTEGER REFERENCES members (id) ON DELETE CASCADE"""
+        )
+        db.commit()
 
 
 def set_admin(username, password):

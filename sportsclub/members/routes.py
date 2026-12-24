@@ -105,7 +105,7 @@ def edit(member_id):
 def delete(member_id):
     member = get_member(member_id)
     db = get_db()
-    # The member's membership and login are removed with them (ON DELETE CASCADE).
+    # The member's membership, login and private trainings are removed with them (ON DELETE CASCADE).
     db.execute("DELETE FROM members WHERE id = ?", (member_id,))
     db.commit()
     flash(f"{member['full_name']} is deleted.", "success")

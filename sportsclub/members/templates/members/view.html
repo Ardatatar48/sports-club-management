@@ -7,7 +7,7 @@
   <div class="actions">
     <a class="button button-quiet" href="{{ url_for('members.edit', member_id=member.id) }}">Update</a>
     <form method="post" action="{{ url_for('members.delete', member_id=member.id) }}"
-          data-confirm="Delete {{ member.full_name }}, their membership and their login? This cannot be undone.">
+          data-confirm="Delete {{ member.full_name }}, their membership, login and private trainings? This cannot be undone.">
       <button class="button button-danger" type="submit">Delete</button>
     </form>
   </div>

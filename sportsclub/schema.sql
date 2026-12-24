@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS training_sessions (
     status        TEXT NOT NULL DEFAULT 'Scheduled'
                   CHECK (status IN ('Scheduled', 'Cancelled')),
     member_id     INTEGER REFERENCES members (id) ON DELETE CASCADE,
+    advice        TEXT NOT NULL DEFAULT '',
     CHECK (end_time > start_time)
 );
 

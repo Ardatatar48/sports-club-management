@@ -1,8 +1,11 @@
 """Logins of members and trainers: what each role can and cannot open."""
+import io
+import json
 import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -118,9 +121,10 @@ class RoleTests(RoleTestCase):
     def test_older_database_gets_the_new_table(self):
         self.run_sql("DROP TABLE accounts")
         self.run_sql("ALTER TABLE training_sessions DROP COLUMN member_id")
+        self.run_sql("ALTER TABLE training_sessions DROP COLUMN advice")
         create_app({"SECRET_KEY": "test", "DATABASE": self.app.config["DATABASE"]})
         self.assertEqual(self.rows("SELECT * FROM accounts"), [])
-        self.assertEqual(len(self.rows("SELECT id, member_id FROM training_sessions")), 5)
+        self.assertEqual(len(self.rows("SELECT id, member_id, advice FROM training_sessions")), 5)
         self.assertEqual(len(self.rows("SELECT * FROM members")), 5)
 
 
@@ -198,10 +202,57 @@ class PrivateTrainingTests(RoleTestCase):
 
     def test_each_role_has_only_its_own_actions(self):
         self.log_in_as("deniz", MEMBER_PASSWORD)
-        for url in ("/my/trainings/give", "/my/trainings/1/cancel", "/my/requests/1/accept"):
+        for url in ("/my/trainings/give", "/my/trainings/1/cancel", "/my/requests/1/accept",
+                    "/my/trainings/1/advice", "/my/trainings/1/tip"):
             self.assertEqual(self.client.post(url).status_code, 403, url)
         self.log_in_as("burak", TRAINER_PASSWORD)
         self.assertEqual(self.client.get("/my/requests/new").status_code, 403)
+
+    def give_deniz_a_training(self):
+        self.log_in_as("burak", TRAINER_PASSWORD)
+        return self.post("/my/trainings/give", **self.training())
+
+    def test_accepting_opens_the_advice_page_and_the_member_reads_it(self):
+        self.request_as_deniz()
+        self.log_in_as("burak", TRAINER_PASSWORD)
+        self.assertEqual(self.post("/my/requests/1/accept").request.path, "/my/trainings/6/advice")
+        self.post("/my/trainings/6/advice", advice="Watch the <b>jump shot</b>.")
+        page = self.log_in_as("deniz", MEMBER_PASSWORD).text
+        self.assertIn("Watch the &lt;b&gt;jump shot&lt;/b&gt;.", page)
+        self.assertNotIn("jump shot", self.log_in_as("elif", MEMBER_PASSWORD).text)
+
+    def test_advice_can_be_removed_but_not_be_too_long(self):
+        self.give_deniz_a_training()
+        self.assertIn("at most 500", self.post("/my/trainings/6/advice", advice="x" * 501).text)
+        self.post("/my/trainings/6/advice", advice="Bring water")
+        self.post("/my/trainings/6/advice", advice=" ")
+        self.assertEqual(self.rows("SELECT advice FROM training_sessions WHERE id = 6")[0]["advice"], "")
+
+    def test_only_the_own_trainer_can_advise(self):
+        self.give_deniz_a_training()
+        self.log_in_as("naz", TRAINER_PASSWORD)
+        for url in ("/my/trainings/6/advice", "/my/trainings/6/tip"):
+            self.assertEqual(self.client.post(url).status_code, 404, url)
+
+    def test_ai_tip_asks_qwen_without_the_members_name_and_saves_nothing(self):
+        self.give_deniz_a_training()
+        reply = io.BytesIO(json.dumps({"message": {"content": " Watch the set shot.\n"}}).encode())
+        with mock.patch("urllib.request.urlopen", return_value=reply) as urlopen:
+            response = self.client.post("/my/trainings/6/tip")
+        self.assertEqual(response.json, {"tip": "Watch the set shot."})
+        sent = urlopen.call_args.args[0].data.decode()
+        self.assertIn("qwen2.5", sent)
+        self.assertIn("Shooting", sent)
+        self.assertNotIn("Deniz", sent)
+        self.assertEqual(self.rows("SELECT advice FROM training_sessions WHERE id = 6")[0]["advice"], "")
+
+    def test_ai_tip_gives_a_clear_message_when_qwen_is_off(self):
+        self.give_deniz_a_training()
+        for problem in ({"side_effect": OSError("off")}, {"return_value": io.BytesIO(b"not json")}):
+            with mock.patch("urllib.request.urlopen", **problem):
+                response = self.client.post("/my/trainings/6/tip")
+            self.assertEqual(response.status_code, 503)
+            self.assertIn("write the advice yourself", response.json["error"])
 
     def test_deleting_the_member_removes_their_private_trainings(self):
         self.log_in_as("burak", TRAINER_PASSWORD)

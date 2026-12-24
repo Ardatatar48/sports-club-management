@@ -15,6 +15,9 @@ def create_app(test_config=None):
         # Lax stops other sites from submitting our forms with a user's cookie.
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("SPORTSCLUB_HTTPS") == "1",
+        # Where the advice ideas for trainers come from (see portal/ai_tips.py).
+        OLLAMA_URL=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"),
+        QWEN_MODEL=os.environ.get("QWEN_MODEL", "qwen2.5:3b"),
     )
     if test_config:
         app.config.update(test_config)

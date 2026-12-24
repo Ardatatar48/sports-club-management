@@ -8,12 +8,14 @@
     <tr {% if training.status == 'Cancelled' %}class="muted"{% endif %}>
       <td class="nowrap">{{ training.session_date|date }}</td>
       <td class="nowrap">{{ training.start_time }} to {{ training.end_time }}</td>
-      <td>{{ training.title }}{% if training.member_id and not for_trainer %} <span class="hint">(private)</span>{% endif %}</td>
+      <td>{{ training.title }}{% if training.member_id and not for_trainer %} <span class="hint">(private)</span>{% endif %}
+        {% if training.advice and training.status == 'Scheduled' %}<p class="advice"><strong>{{ 'Your advice' if for_trainer else 'Advice from your trainer' }}:</strong> {{ training.advice }}</p>{% endif %}</td>
       <td>{{ (training.member_name or 'Whole club') if for_trainer else (training.trainer_name or 'Not assigned') }}</td>
       <td>{{ status(training.status) }}</td>
       {% if for_trainer %}
       <td class="row-actions">
         {% if editable and training.member_id and training.status == 'Scheduled' %}
+        <a href="{{ url_for('portal.advice', session_id=training.id) }}">{{ 'Change advice' if training.advice else 'Write advice' }}<span class="visually-hidden"> for {{ training.title }}</span></a>
         <form method="post" action="{{ url_for('portal.cancel_training', session_id=training.id) }}"
               data-confirm="Cancel {{ training.title }} with {{ training.member_name }} on {{ training.session_date|date }}?">
           <button class="link-button danger" type="submit">Cancel training<span class="visually-hidden"> {{ training.title }}</span></button>

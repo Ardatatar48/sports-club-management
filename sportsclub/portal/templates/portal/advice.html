@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "macros.html" import error %}
+{% block title %}Advice{% endblock %}
+{% block content %}
+<h1>Advice for {{ training.member_name }}</h1>
+<p class="lead">{{ training.title }}, {{ training.session_date|date }}, {{ training.start_time }} to {{ training.end_time }}</p>
+<form method="post" class="panel">
+  <div class="field">
+    <label for="advice">What should they know before the training? <span class="optional">(optional)</span></label>
+    <textarea id="advice" name="advice" rows="6" maxlength="{{ max_advice }}" aria-describedby="advice-error"
+              placeholder="For example: a movement to look at beforehand, what to wear, what to bring"
+              {% if errors.advice %}aria-invalid="true"{% endif %}>{{ text }}</textarea>
+    {{ error('advice', errors) }}
+  </div>
+  <div class="ai-tip" hidden>
+    <button class="button button-quiet" type="button" data-tip-url="{{ url_for('portal.tip', session_id=training.id) }}">Get a tip from AI</button>
+    <p class="hint" role="status">Qwen 2.5 writes a draft. Read it and correct it before you save.</p>
+  </div>
+  <div class="actions">
+    <button class="button" type="submit">Save advice</button>
+    <a href="{{ url_for('portal.index') }}">{{ 'Back' if training.advice else 'Skip' }}</a>
+  </div>
+</form>
+{% endblock %}

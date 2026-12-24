@@ -35,7 +35,9 @@ def init_db():
             """ALTER TABLE training_sessions
                ADD COLUMN member_id INTEGER REFERENCES members (id) ON DELETE CASCADE"""
         )
-        db.commit()
+    if "advice" not in columns:
+        db.execute("ALTER TABLE training_sessions ADD COLUMN advice TEXT NOT NULL DEFAULT ''")
+    db.commit()
 
 
 def set_admin(username, password):

@@ -62,3 +62,25 @@ for (const form of document.querySelectorAll("form[data-confirm]")) {
     if (!window.confirm(form.dataset.confirm)) event.preventDefault();
   });
 }
+
+// "Get a tip from AI": puts a draft in the advice box. The trainer still saves it.
+for (const button of document.querySelectorAll("[data-tip-url]")) {
+  const box = button.form.elements.advice;
+  const note = button.parentElement.querySelector("[role=status]");
+  button.parentElement.hidden = false;
+
+  button.addEventListener("click", async () => {
+    if (box.value.trim() && !window.confirm("Replace the text in the box with a new tip?")) return;
+    button.disabled = true;
+    note.textContent = "Qwen is writing. The first tip can take a minute or two.";
+    try {
+      const response = await fetch(button.dataset.tipUrl, { method: "POST" });
+      const answer = await response.json();
+      if (answer.tip) box.value = answer.tip;
+      note.textContent = answer.error || "This is a draft. Read it and correct it before you save.";
+    } catch {
+      note.textContent = "No tip arrived. You can write the advice yourself.";
+    }
+    button.disabled = false;
+  });
+}

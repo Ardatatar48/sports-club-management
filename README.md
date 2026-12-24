@@ -49,6 +49,8 @@ Ollama must be running when a trainer asks for a tip. Without it the rest of the
 
 Ollama does not run on PythonAnywhere, so the published site has no tips and no hints.
 
+**What is sent to the model.** Only the training is described: its title, the sport and the length, and the club's list of lessons. Member names and contact details are not sent.
+
 ## User guide
 
 **Private trainings.** A trainer chooses Give private training, picks a member and a time. A member chooses Request training and picks a trainer; the trainer then accepts it, declines it or forwards it to another trainer. An accepted request becomes a private training. Only that member, that trainer and the admin see it. A trainer can cancel their own private trainings.
@@ -73,6 +75,41 @@ Ollama does not run on PythonAnywhere, so the published site has no tips and no 
 **Schedule.** Open Schedule and choose Create session, then assign a trainer. A trainer cannot have two sessions at the same time. A cancelled session stays in the schedule with the status Cancelled.
 
 **Dashboard.** Shows the totals, the newest members and trainers, the next sessions, memberships that end in 14 days, and two reports: memberships by plan and sessions by trainer.
+
+## Settings
+
+All optional, set as environment variables before starting the site:
+
+| Variable | What it does | Default |
+|---|---|---|
+| `OLLAMA_URL` | address of Ollama | `http://127.0.0.1:11434` |
+| `QWEN_MODEL` | model used for tips and hints | `qwen2.5:3b` |
+| `SECRET_KEY` | signs the login cookie | a random key saved in `instance/secret_key` |
+| `SPORTSCLUB_HTTPS` | set to `1` to send the login cookie only over HTTPS | off |
+
+## Security
+
+- Passwords are stored as hashes and must have at least 8 characters.
+- Every page except the login page needs a login, and the role is checked on each request.
+- Forms are checked on the server, not only in the browser.
+- The `instance/` folder holds the database and the secret key. Keep it private.
+- The login cookie is `SameSite=Lax`, so other sites cannot submit forms with it. There is no limit on wrong login attempts.
+
+## Database
+
+`sportsclub/schema.sql` creates eight tables:
+
+| Table | Contents |
+|---|---|
+| `users` | the single admin account |
+| `accounts` | logins of members and trainers |
+| `members`, `trainers` | personal and contact details |
+| `training_sessions` | club sessions and private trainings, with the trainer's advice |
+| `training_requests` | requests from members, their status and forwarding |
+| `membership_plans` | plan name, length and price |
+| `memberships` | each member's plan, start date and end date |
+
+When the site starts with an older database, missing tables and columns are added and the records are kept.
 
 ## Tests
 

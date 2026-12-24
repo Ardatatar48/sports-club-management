@@ -1,0 +1,19 @@
+{% from "macros.html" import status %}
+{% macro session_table(sessions, show_trainer=false) %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Date</th><th>Time</th><th>Session</th>{% if show_trainer %}<th>Trainer</th>{% endif %}<th>Status</th></tr></thead>
+  <tbody>
+    {% for training in sessions %}
+    <tr {% if training.status == 'Cancelled' %}class="muted"{% endif %}>
+      <td class="nowrap">{{ training.session_date|date }}</td>
+      <td class="nowrap">{{ training.start_time }} to {{ training.end_time }}</td>
+      <td>{{ training.title }}</td>
+      {% if show_trainer %}<td>{{ training.trainer_name or 'Not assigned' }}</td>{% endif %}
+      <td>{{ status(training.status) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}

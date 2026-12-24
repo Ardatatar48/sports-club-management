@@ -35,18 +35,28 @@ def get_open_session(session_id):
     return training
 
 
-@bp.get("/")
-def index():
+def list_sessions(trainer_id=None):
+    """Return (upcoming, past) sessions, of one trainer or of the whole club."""
     db = get_db()
     ends_at = "s.session_date || ' ' || s.end_time"
+    values = {"now": now_text(), "trainer_id": trainer_id}
+    only = "AND s.trainer_id = :trainer_id" if trainer_id is not None else ""
     upcoming = db.execute(
-        f"{SESSION_WITH_TRAINER} WHERE {ends_at} > ? ORDER BY s.session_date, s.start_time",
-        (now_text(),),
+        f"""{SESSION_WITH_TRAINER} WHERE {ends_at} > :now {only}
+            ORDER BY s.session_date, s.start_time""",
+        values,
     ).fetchall()
     past = db.execute(
-        f"{SESSION_WITH_TRAINER} WHERE {ends_at} <= ? ORDER BY s.session_date DESC, s.start_time DESC",
-        (now_text(),),
+        f"""{SESSION_WITH_TRAINER} WHERE {ends_at} <= :now {only}
+            ORDER BY s.session_date DESC, s.start_time DESC""",
+        values,
     ).fetchall()
+    return upcoming, past
+
+
+@bp.get("/")
+def index():
+    upcoming, past = list_sessions()
     return render_template("schedule/index.html", upcoming=upcoming, past=past)
 
 

@@ -11,14 +11,24 @@
   {% if g.user %}
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="{{ url_for('dashboard.index') }}">Sports Club</a>
+      <a class="brand" href="{{ url_for(home_endpoint()) }}">Sports Club</a>
       <nav aria-label="Main">
+        {% if g.user.role == 'admin' %}
+        {% set section = request.view_args.role ~ 's' if request.blueprint == 'accounts' else request.blueprint %}
         {% for blueprint, label in [
           ('dashboard', 'Dashboard'), ('members', 'Members'), ('trainers', 'Trainers'),
           ('schedule', 'Schedule'), ('memberships', 'Memberships')] %}
         <a href="{{ url_for(blueprint ~ '.index') }}"
-           {% if request.blueprint == blueprint %}aria-current="page"{% endif %}>{{ label }}</a>
+           {% if section == blueprint %}aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
+        {% else %}
+        {% for endpoint, label in [
+          ('portal.index', 'My sessions' if g.user.role == 'trainer' else 'My membership'),
+          ('portal.password', 'Change password')] %}
+        <a href="{{ url_for(endpoint) }}"
+           {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+        {% endif %}
       </nav>
       <form method="post" action="{{ url_for('auth.logout') }}">
         <button class="link-button" type="submit">Log out</button>

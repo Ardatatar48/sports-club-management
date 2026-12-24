@@ -26,11 +26,12 @@ def read_form():
 @bp.get("/")
 def index():
     trainers = get_db().execute(
-        """SELECT t.*, COUNT(s.id) AS upcoming_sessions
+        """SELECT t.*, COUNT(s.id) AS upcoming_sessions, a.username
            FROM trainers t
            LEFT JOIN training_sessions s
                   ON s.trainer_id = t.id AND s.status = 'Scheduled'
                  AND s.session_date || ' ' || s.end_time > ?
+           LEFT JOIN accounts a ON a.trainer_id = t.id
            GROUP BY t.id
            ORDER BY t.full_name COLLATE NOCASE""",
         (datetime.now().strftime("%Y-%m-%d %H:%M"),),

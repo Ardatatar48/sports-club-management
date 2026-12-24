@@ -9,10 +9,12 @@ from ..db import get_db
 from . import bp
 
 MEMBER_WITH_MEMBERSHIP = """
-    SELECT m.*, ms.id AS membership_id, ms.start_date, ms.end_date, p.name AS plan_name
+    SELECT m.*, ms.id AS membership_id, ms.start_date, ms.end_date, p.name AS plan_name,
+           a.username
     FROM members m
     LEFT JOIN memberships ms ON ms.member_id = m.id
     LEFT JOIN membership_plans p ON p.id = ms.plan_id
+    LEFT JOIN accounts a ON a.member_id = m.id
 """
 
 
@@ -103,7 +105,7 @@ def edit(member_id):
 def delete(member_id):
     member = get_member(member_id)
     db = get_db()
-    # The member's membership is removed with them (ON DELETE CASCADE).
+    # The member's membership and login are removed with them (ON DELETE CASCADE).
     db.execute("DELETE FROM members WHERE id = ?", (member_id,))
     db.commit()
     flash(f"{member['full_name']} is deleted.", "success")

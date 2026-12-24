@@ -1,6 +1,6 @@
 # Sports Club Management System
 
-A web application for the administrator of a sports club. It keeps members, trainers, training sessions and memberships in one place. Built with Python, Flask and SQLite.
+A web application for a sports club. The administrator keeps members, trainers, training sessions and memberships in one place. Members and trainers can log in to see their own pages. Built with Python, Flask and SQLite.
 
 Team: Çağın Zengi, Azra Cebe, Arda Tatar, Gülce Kurtoğlu, Bilgesu Erman
 
@@ -25,11 +25,25 @@ venv\Scripts\python -m flask seed-demo
 
 The database is `instance/sportsclub.sqlite`. Copy that file to make a backup. It is not sent to GitHub.
 
+## Who can see what
+
+Everyone uses the same login page and lands on their own first page.
+
+| Role | Can open |
+|---|---|
+| Admin | Everything |
+| Trainer | Their own upcoming and past sessions |
+| Member | Their own details and membership, and the club's upcoming sessions |
+
+Trainers and members cannot change records, only their own password. Their logins were added on top of the implementation plan, which only has the admin.
+
 ## User guide
+
+**Logins.** Only the admin creates them. For a member, open their page and choose Create login. For a trainer, choose Create login in the Trainers list. Use the same place to change the username, set a new password or remove the login.
 
 **Plans.** Start here, because a membership needs a plan. Open Memberships and choose Create plan. Monthly lasts 30 days, 3-Month 90 days and Yearly 365 days.
 
-**Members.** Open Members and choose Register member. Click a name to see, update or delete that member. Deleting a member also deletes their membership.
+**Members.** Open Members and choose Register member. Click a name to see, update or delete that member. Deleting a member also deletes their membership and login.
 
 **Memberships.** On a member's page, choose Give membership. Later, choose Renew membership on the same page.
 - An active membership continues from its current end date.
@@ -44,7 +58,7 @@ The database is `instance/sportsclub.sqlite`. Copy that file to make a backup. I
 
 ## Tests
 
-The automatic tests cover the 14 test cases in the implementation plan and use a temporary database:
+The automatic tests cover the 14 test cases in the implementation plan and the access rules of each role. They use a temporary database:
 
 ```powershell
 venv\Scripts\python -m unittest discover tests
@@ -75,10 +89,12 @@ app.py                    starts the site
 wsgi_pythonanywhere.py    settings for PythonAnywhere
 sportsclub/
   __init__.py             creates the app and registers the Blueprints
-  schema.sql              the six tables
+  schema.sql              the seven tables
   db.py                   database connection and setup commands
   validation.py           server-side form checks
-  auth/                   login, logout, login check on every page
+  auth/                   login, logout, access check on every page
+  accounts/               logins of members and trainers
+  portal/                 the pages members and trainers see
   dashboard/              totals, lists, reports
   members/  trainers/  schedule/  memberships/
   templates/base.html     shared layout

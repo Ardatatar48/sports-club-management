@@ -7,7 +7,7 @@
   <div class="actions">
     <a class="button button-quiet" href="{{ url_for('members.edit', member_id=member.id) }}">Update</a>
     <form method="post" action="{{ url_for('members.delete', member_id=member.id) }}"
-          data-confirm="Delete {{ member.full_name }} and their membership? This cannot be undone.">
+          data-confirm="Delete {{ member.full_name }}, their membership and their login? This cannot be undone.">
       <button class="button button-danger" type="submit">Delete</button>
     </form>
   </div>
@@ -36,6 +36,15 @@
     <p class="empty">{{ member.full_name }} has no membership yet.</p>
     <a class="button" href="{{ url_for('memberships.give', member_id=member.id) }}">Give membership</a>
     {% endif %}
+  </section>
+  <section>
+    <h2>Login</h2>
+    {% if member.username %}
+    <p>{{ member.full_name }} can log in as <strong>{{ member.username }}</strong>.</p>
+    {% else %}
+    <p class="empty">{{ member.full_name }} cannot log in yet.</p>
+    {% endif %}
+    <a class="button button-quiet" href="{{ url_for('accounts.edit', role='member', person_id=member.id) }}">{{ 'Change login' if member.username else 'Create login' }}</a>
   </section>
 </div>
 {% endblock %}

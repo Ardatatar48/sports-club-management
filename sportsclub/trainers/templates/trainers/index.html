@@ -8,7 +8,7 @@
 {% if trainers %}
 <div class="table-wrap">
 <table>
-  <thead><tr><th>Name</th><th>Specialty</th><th>Email</th><th>Phone</th><th class="number">Upcoming sessions</th><th></th></tr></thead>
+  <thead><tr><th>Name</th><th>Specialty</th><th>Email</th><th>Phone</th><th class="number">Upcoming sessions</th><th>Login</th><th></th></tr></thead>
   <tbody>
     {% for trainer in trainers %}
     <tr>
@@ -17,6 +17,7 @@
       <td>{{ trainer.email }}</td>
       <td class="nowrap">{{ trainer.phone }}</td>
       <td class="number">{{ trainer.upcoming_sessions }}</td>
+      <td class="nowrap"><a href="{{ url_for('accounts.edit', role='trainer', person_id=trainer.id) }}">{{ trainer.username or 'Create login' }}<span class="visually-hidden"> for {{ trainer.full_name }}</span></a></td>
       <td class="row-actions"><a href="{{ url_for('trainers.edit', trainer_id=trainer.id) }}">Update<span class="visually-hidden"> {{ trainer.full_name }}</span></a></td>
     </tr>
     {% endfor %}

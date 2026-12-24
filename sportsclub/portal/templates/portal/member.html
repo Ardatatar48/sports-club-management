@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "macros.html" import status %}
+{% from "portal/sessions.html" import session_table %}
+{% block title %}My membership{% endblock %}
+{% block content %}
+<h1>{{ member.full_name }}</h1>
+<div class="columns">
+  <section>
+    <h2>My membership</h2>
+    {% if member.membership_id %}
+    <dl class="details">
+      <dt>Status</dt><dd>{{ status(member.end_date|membership_status) }}</dd>
+      <dt>Plan</dt><dd>{{ member.plan_name }}</dd>
+      <dt>Started</dt><dd>{{ member.start_date|date }}</dd>
+      <dt>Ends</dt><dd>{{ member.end_date|date }}</dd>
+    </dl>
+    {% if member.end_date|membership_status == 'Expired' %}
+    <p class="hint">Contact the club to renew your membership.</p>
+    {% endif %}
+    {% else %}
+    <p class="empty">You have no membership yet. Contact the club to get one.</p>
+    {% endif %}
+  </section>
+  <section>
+    <h2>My details</h2>
+    <dl class="details">
+      <dt>Email</dt><dd>{{ member.email }}</dd>
+      <dt>Phone</dt><dd>{{ member.phone }}</dd>
+      <dt>Birth date</dt><dd>{{ member.birth_date|date }}</dd>
+      <dt>Registered</dt><dd>{{ member.joined_on|date }}</dd>
+    </dl>
+  </section>
+</div>
+<section>
+  <h2>Training schedule</h2>
+  {% if upcoming %}{{ session_table(upcoming, show_trainer=true) }}
+  {% else %}<p class="empty">There are no upcoming sessions.</p>{% endif %}
+</section>
+{% endblock %}

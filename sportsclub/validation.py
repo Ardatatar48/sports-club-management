@@ -9,6 +9,7 @@ from datetime import date, time
 EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 PHONE = re.compile(r"\+?[0-9(][0-9 ()-]*")
 MAX_TEXT = 100
+MIN_PASSWORD_LENGTH = 8
 
 
 def text(form, field, label, errors):
@@ -32,6 +33,17 @@ def phone(form, errors):
     digits = sum(character.isdigit() for character in value)
     if "phone" not in errors and not (PHONE.fullmatch(value) and 7 <= digits <= 15):
         errors["phone"] = "Enter a phone number with 7 to 15 digits."
+    return value
+
+
+def new_password(form, errors, required=True):
+    """Passwords are kept exactly as typed, spaces included."""
+    value = form.get("password", "")
+    if not value:
+        if required:
+            errors["password"] = "Password is required."
+    elif len(value) < MIN_PASSWORD_LENGTH:
+        errors["password"] = f"Password must have at least {MIN_PASSWORD_LENGTH} characters."
     return value
 
 

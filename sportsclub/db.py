@@ -6,7 +6,7 @@ import click
 from flask import current_app, g
 from werkzeug.security import generate_password_hash
 
-MIN_PASSWORD_LENGTH = 8
+from .validation import MIN_PASSWORD_LENGTH
 
 
 def get_db():
@@ -116,6 +116,8 @@ def create_admin_command(username, password):
     if len(password) < MIN_PASSWORD_LENGTH:
         raise click.ClickException(f"Password must have at least {MIN_PASSWORD_LENGTH} characters.")
     init_db()
+    if get_db().execute("SELECT 1 FROM accounts WHERE username = ?", (username,)).fetchone():
+        raise click.ClickException("A member or trainer already uses this username.")
     set_admin(username, password)
     click.echo(f"Admin account '{username}' saved.")
 

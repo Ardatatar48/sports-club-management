@@ -1,5 +1,9 @@
-"""Admin login, logout, and the login check that protects every page."""
-from flask import flash, g, redirect, render_template, request, session, url_for
+"""Login and logout, and the check that decides who may open which page.
+
+There are three roles. The admin may open everything. Members and trainers may
+only open their own pages, which are all in the portal module.
+"""
+from flask import abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 from ..db import get_db
@@ -7,36 +11,70 @@ from . import bp
 
 PUBLIC_ENDPOINTS = {"auth.login", "static"}
 
+ADMIN = "SELECT id, username, password_hash, 'admin' AS role FROM users"
+ACCOUNT = """
+    SELECT id, username, password_hash, member_id, trainer_id,
+           CASE WHEN member_id IS NULL THEN 'trainer' ELSE 'member' END AS role
+    FROM accounts
+"""
+
+
+def logged_in_user():
+    if "user_id" in session:
+        return get_db().execute(ADMIN + " WHERE id = ?", (session["user_id"],)).fetchone()
+    if "account_id" in session:
+        return get_db().execute(ACCOUNT + " WHERE id = ?", (session["account_id"],)).fetchone()
+    return None
+
+
+@bp.app_template_global()
+def home_endpoint():
+    """The first page of the logged-in user."""
+    if g.user is None:
+        return "auth.login"
+    return "dashboard.index" if g.user["role"] == "admin" else "portal.index"
+
 
 @bp.before_app_request
-def require_login():
+def check_access():
     g.user = None
     if request.endpoint == "static":
         return None
-    if "user_id" in session:
-        g.user = get_db().execute(
-            "SELECT id, username FROM users WHERE id = ?", (session["user_id"],)
-        ).fetchone()
-    if g.user is None and request.endpoint not in PUBLIC_ENDPOINTS:
+    g.user = logged_in_user()
+    if g.user is None:
+        if request.endpoint in PUBLIC_ENDPOINTS:
+            return None
         return redirect(url_for("auth.login"))
-    return None
+
+    # An address that does not exist has no endpoint and becomes a 404 later.
+    if request.endpoint is None or request.blueprint == "auth":
+        return None
+    is_admin = g.user["role"] == "admin"
+    if is_admin == (request.blueprint != "portal"):
+        return None
+    if is_admin or request.endpoint == "dashboard.index":
+        return redirect(url_for(home_endpoint()))
+    abort(403)
 
 
 @bp.route("/login", methods=("GET", "POST"))
 def login():
     if g.user:
-        return redirect(url_for("dashboard.index"))
+        return redirect(url_for(home_endpoint()))
 
     username = ""
     if request.method == "POST":
         username = request.form.get("username", "").strip()
-        user = get_db().execute(
-            "SELECT id, password_hash FROM users WHERE username = ?", (username,)
-        ).fetchone()
+        db = get_db()
+        user = (
+            db.execute(ADMIN + " WHERE username = ?", (username,)).fetchone()
+            or db.execute(ACCOUNT + " WHERE username = ?", (username,)).fetchone()
+        )
         if user and check_password_hash(user["password_hash"], request.form.get("password", "")):
             session.clear()
-            session["user_id"] = user["id"]
-            return redirect(url_for("dashboard.index"))
+            session["user_id" if user["role"] == "admin" else "account_id"] = user["id"]
+            g.user = user
+            return redirect(url_for(home_endpoint()))
         flash("Wrong username or password.", "error")
     return render_template("auth/login.html", username=username)
 

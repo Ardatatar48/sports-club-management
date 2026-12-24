@@ -12,7 +12,7 @@ def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
         DATABASE=os.path.join(app.instance_path, "sportsclub.sqlite"),
-        # Lax stops other sites from submitting our forms with the admin's cookie.
+        # Lax stops other sites from submitting our forms with a user's cookie.
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("SPORTSCLUB_HTTPS") == "1",
     )
@@ -25,9 +25,13 @@ def create_app(test_config=None):
 
     db.init_app(app)
     filters.init_app(app)
+    if os.path.exists(app.config["DATABASE"]):
+        # Adds tables that are new in this version to an older database.
+        with app.app_context():
+            db.init_db()
 
     # One Blueprint per module, each in its own folder.
-    from . import auth, dashboard, members, memberships, schedule, trainers
+    from . import accounts, auth, dashboard, members, memberships, portal, schedule, trainers
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(dashboard.bp)
@@ -35,6 +39,13 @@ def create_app(test_config=None):
     app.register_blueprint(trainers.bp, url_prefix="/trainers")
     app.register_blueprint(schedule.bp, url_prefix="/schedule")
     app.register_blueprint(memberships.bp, url_prefix="/memberships")
+
+    app.register_blueprint(accounts.bp)
+    app.register_blueprint(portal.bp, url_prefix="/my")
+
+    @app.errorhandler(403)
+    def forbidden(error):
+        return render_template("403.html"), 403
 
     @app.errorhandler(404)
     def not_found(error):

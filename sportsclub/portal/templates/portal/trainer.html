@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "portal/sessions.html" import session_table %}
+{% block title %}My sessions{% endblock %}
+{% block content %}
+<h1>{{ trainer.full_name }}</h1>
+<p class="lead">Trainer, {{ trainer.specialty }}</p>
+<section>
+  <h2>My upcoming sessions</h2>
+  {% if upcoming %}{{ session_table(upcoming) }}
+  {% else %}<p class="empty">You have no upcoming sessions.</p>{% endif %}
+</section>
+{% if past %}
+<section>
+  <h2>My past sessions</h2>
+  {{ session_table(past) }}
+</section>
+{% endif %}
+{% endblock %}

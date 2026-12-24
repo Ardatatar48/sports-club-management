@@ -7,6 +7,9 @@ function messageFor(input) {
 
   if (validity.badInput) return `${label} is not valid.`;
   if (input.required && !input.value.trim()) return `${label} is required.`;
+  if (input.minLength > 0 && input.value && input.value.length < input.minLength) {
+    return `${label} must have at least ${input.minLength} characters.`;
+  }
   if (validity.typeMismatch) return "Enter an email address like name@example.com.";
   if (validity.rangeUnderflow) return `${label} must be ${input.min} or more.`;
   if (validity.rangeOverflow) return `${label} cannot be in the future.`;

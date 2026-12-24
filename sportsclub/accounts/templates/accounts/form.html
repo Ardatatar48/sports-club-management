@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import field %}
+{% set heading = 'Change login' if account else 'Create login' %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ heading }} for {{ person.full_name }}</h1>
+  {% if account %}
+  <form method="post" action="{{ url_for('accounts.delete', role=role, person_id=person.id) }}"
+        data-confirm="Remove the login of {{ person.full_name }}? Their records are kept.">
+    <button class="button button-danger" type="submit">Remove login</button>
+  </form>
+  {% endif %}
+</div>
+<form method="post" class="panel" data-validate>
+  {{ field('username', 'Username', values, errors, maxlength=100, autocomplete='off') }}
+  {{ field('password', 'New password' if account else 'Password', {}, errors, type='password',
+           required=not account, minlength=min_password_length, autocomplete='new-password') }}
+  <p class="hint">At least {{ min_password_length }} characters.
+    {%- if account %} Leave it empty to keep the current password.
+    {%- else %} {{ person.full_name }} can change it after logging in.{% endif %}</p>
+  <div class="actions">
+    <button class="button" type="submit">{{ 'Save changes' if account else 'Create login' }}</button>
+    <a href="{{ back_url }}">Back</a>
+  </div>
+</form>
+{% endblock %}

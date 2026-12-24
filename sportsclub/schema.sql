@@ -1,4 +1,4 @@
--- The six tables of the system. Dates are ISO text (YYYY-MM-DD), times HH:MM.
+-- The seven tables of the system. Dates are ISO text (YYYY-MM-DD), times HH:MM.
 
 -- One admin account only, so the id is always 1.
 CREATE TABLE IF NOT EXISTS users (
@@ -53,4 +53,15 @@ CREATE TABLE IF NOT EXISTS memberships (
     plan_id     INTEGER NOT NULL REFERENCES membership_plans (id),
     start_date  TEXT NOT NULL,
     end_date    TEXT NOT NULL
+);
+
+-- Logins for members and trainers. Each one belongs to exactly one person and
+-- is removed with them. The admin is not here, but in users.
+CREATE TABLE IF NOT EXISTS accounts (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    username       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash  TEXT NOT NULL,
+    member_id      INTEGER UNIQUE REFERENCES members (id) ON DELETE CASCADE,
+    trainer_id     INTEGER UNIQUE REFERENCES trainers (id) ON DELETE CASCADE,
+    CHECK ((member_id IS NULL) != (trainer_id IS NULL))
 );

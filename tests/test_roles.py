@@ -3,6 +3,7 @@ import io
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -35,6 +36,10 @@ class RoleTestCase(test_plan.AppTestCase):
         self.urlopen.side_effect = [
             io.BytesIO(json.dumps({"message": {"content": answer}}).encode()) for answer in answers
         ]
+
+    def run_command(self, name):
+        with self.app.app_context():
+            return self.app.test_cli_runner().invoke(args=[name])
 
     def log_in_as(self, username, password):
         return self.post("/login", username=username, password=password)
@@ -137,6 +142,37 @@ class RoleTests(RoleTestCase):
         self.assertEqual(self.rows("SELECT sport, lesson, forwarded_by FROM training_requests"), [])
         self.assertEqual(len(self.rows("SELECT id, member_id, advice FROM training_sessions")), 5)
         self.assertEqual(len(self.rows("SELECT * FROM members")), 5)
+
+    def test_demo_logins_work_and_keep_the_records(self):
+        result = self.run_command("demo-logins")
+        self.assertEqual(result.exit_code, 0, result.output)
+        for username, path in (("admin", "/"), ("deniz", "/my/"), ("burak", "/my/"),
+                               ("naz", "/my/"), ("can", "/my/")):
+            self.assertEqual(self.log_in_as(username, "admin").request.path, path, username)
+        self.assertEqual(self.rows("SELECT COUNT(*) AS n FROM members")[0]["n"], 5)
+        self.assertEqual(self.rows("SELECT COUNT(*) AS n FROM accounts")[0]["n"], 4)
+
+    def test_first_start_creates_demo_logins_but_not_on_a_published_site(self):
+        for published in (False, True):
+            with tempfile.TemporaryDirectory() as folder:
+                database = Path(folder) / "new.sqlite"
+                app = create_app({"SECRET_KEY": "test", "DATABASE": str(database),
+                                  "SESSION_COOKIE_SECURE": published})
+                self.client = app.test_client()
+                self.client.get("/static/style.css").close()
+                self.assertEqual(database.exists(), not published)
+                if not published:
+                    for username, path in (("admin", "/"), ("deniz", "/my/"), ("burak", "/my/")):
+                        self.assertEqual(self.log_in_as(username, "admin").request.path, path)
+
+    def test_seed_demo_creates_logins_only_in_an_empty_database(self):
+        self.assertNotEqual(self.run_command("seed-demo").exit_code, 0)
+        self.assertIn("Wrong username", self.log_in_as("admin", "admin").text)
+        for table in ("training_sessions", "memberships", "accounts", "members", "trainers",
+                      "membership_plans"):
+            self.run_sql(f"DELETE FROM {table}")
+        self.assertEqual(self.run_command("seed-demo").exit_code, 0)
+        self.assertEqual(self.log_in_as("admin", "admin").request.path, "/")
 
 
 class PrivateTrainingTests(RoleTestCase):

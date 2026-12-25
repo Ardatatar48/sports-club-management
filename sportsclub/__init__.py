@@ -33,6 +33,17 @@ def create_app(test_config=None):
         with app.app_context():
             db.init_db()
 
+    @app.before_request
+    def prepare_first_run():
+        """Without a database, start with the demo records and logins.
+
+        Never on a published site, because the demo passwords are public.
+        """
+        if not app.config["SESSION_COOKIE_SECURE"] and not os.path.exists(app.config["DATABASE"]):
+            db.init_db()
+            db.seed_demo()
+            db.set_demo_logins()
+
     # One Blueprint per module, each in its own folder.
     from . import accounts, auth, dashboard, members, memberships, portal, schedule, trainers
 

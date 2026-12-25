@@ -18,6 +18,16 @@ ADDED_COLUMNS = [
     ("training_requests", "notice_open", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
+# Easy logins for trying the site on your own computer. Never use them online.
+DEMO_PASSWORD = "admin"
+DEMO_LOGINS = [
+    # (username, table, column in accounts, email of the demo person)
+    ("deniz", "members", "member_id", "deniz.aksoy@example.com"),
+    ("burak", "trainers", "trainer_id", "burak.sezer@example.com"),
+    ("naz", "trainers", "trainer_id", "naz.erden@example.com"),
+    ("can", "trainers", "trainer_id", "can.tunali@example.com"),
+]
+
 
 def get_db():
     """Return this request's connection, opening it on first use."""
@@ -114,6 +124,25 @@ def seed_demo():
     db.commit()
 
 
+def set_demo_logins():
+    """Set the admin and the demo people to DEMO_PASSWORD. Returns the usernames."""
+    db = get_db()
+    set_admin("admin", DEMO_PASSWORD)
+    usernames = ["admin"]
+    for username, table, column, email in DEMO_LOGINS:
+        person = db.execute(f"SELECT id FROM {table} WHERE email = ?", (email,)).fetchone()
+        if person is None:
+            continue
+        db.execute(f"DELETE FROM accounts WHERE username = ? OR {column} = ?", (username, person["id"]))
+        db.execute(
+            f"INSERT INTO accounts (username, password_hash, {column}) VALUES (?, ?, ?)",
+            (username, generate_password_hash(DEMO_PASSWORD), person["id"]),
+        )
+        usernames.append(username)
+    db.commit()
+    return usernames
+
+
 @click.command("init-db")
 def init_db_command():
     """Create the database tables."""
@@ -140,7 +169,7 @@ def create_admin_command(username, password):
 
 @click.command("seed-demo")
 def seed_demo_command():
-    """Add demo records to an empty database."""
+    """Add demo records and logins to an empty database."""
     init_db()
     db = get_db()
     for table in ("members", "trainers", "membership_plans", "training_sessions"):
@@ -148,6 +177,19 @@ def seed_demo_command():
             raise click.ClickException("The database already has records, so nothing was added.")
     seed_demo()
     click.echo("Demo records added.")
+    show_demo_logins(set_demo_logins())
+
+
+@click.command("demo-logins")
+def demo_logins_command():
+    """Reset the admin and demo logins to the demo password. Not for a published site."""
+    init_db()
+    show_demo_logins(set_demo_logins())
+
+
+def show_demo_logins(usernames):
+    click.echo(f"You can log in as {', '.join(usernames)}. The password of each is: {DEMO_PASSWORD}")
+    click.echo("Only for your own computer. On a published site, run create-admin instead.")
 
 
 def init_app(app):
@@ -155,3 +197,4 @@ def init_app(app):
     app.cli.add_command(init_db_command)
     app.cli.add_command(create_admin_command)
     app.cli.add_command(seed_demo_command)
+    app.cli.add_command(demo_logins_command)

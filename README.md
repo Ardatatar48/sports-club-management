@@ -11,17 +11,28 @@ You need Python 3.10 or newer. Run these in PowerShell, inside the project folde
 ```powershell
 python -m venv venv
 venv\Scripts\python -m pip install -r requirements.txt
-venv\Scripts\python -m flask create-admin
 venv\Scripts\python -m flask run
 ```
 
-`create-admin` creates the database and asks for a username and password. Run it again to change them. Then open http://127.0.0.1:5000 and log in.
+Then open http://127.0.0.1:5000 and log in. The first time, the site creates its database with made-up records and these logins:
 
-For a demo, add made-up records to an empty database:
+| Username | Password | Role |
+|---|---|---|
+| `admin` | `admin` | Admin |
+| `deniz` | `admin` | Member |
+| `burak` | `admin` | Basketball trainer |
+| `naz` | `admin` | Swimming trainer |
+| `can` | `admin` | Fitness trainer |
+
+If your database already has records, or a password does not work, set these logins again. The records are kept:
 
 ```powershell
-venv\Scripts\python -m flask seed-demo
+venv\Scripts\python -m flask demo-logins
 ```
+
+These passwords are public. Use them only on your own computer, never on a published site.
+
+To start with an empty club instead, run `venv\Scripts\python -m flask create-admin` before the first start. It asks for your own username and password.
 
 The database is `instance/sportsclub.sqlite`. Copy that file to make a backup. It is not sent to GitHub.
 
@@ -89,7 +100,7 @@ All optional, set as environment variables before starting the site:
 
 ## Security
 
-- Passwords are stored as hashes and must have at least 8 characters.
+- Passwords are stored as hashes and must have at least 8 characters. Only the demo logins are shorter.
 - Every page except the login page needs a login, and the role is checked on each request.
 - Forms are checked on the server, not only in the browser.
 - The `instance/` folder holds the database and the secret key. Keep it private.
@@ -131,6 +142,8 @@ For Postman, import `postman/sports_club.postman_collection.json`, fill in `admi
    venv/bin/python -m pip install -r requirements.txt
    venv/bin/python -m flask create-admin
    ```
+
+   Choose a strong password. Do not run `seed-demo` or `demo-logins` here, because everyone can read those passwords on GitHub.
 
 2. On the Web tab, add a new web app with manual configuration and the same Python version as the virtual environment.
 3. Set the virtualenv path to `/home/YOUR_USERNAME/sports-club-management/venv`.
